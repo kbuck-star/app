@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My money</title>
+<meta name="theme-color" content="#2B2238">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Money">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FBF6EF,#1D1726);--card:light-dark(#FFFFFF,#2A2235);--soft:light-dark(#F1E8DC,#352C42);--ink:light-dark(#2B2238,#F4EEF8);--mute:light-dark(#6B5F7A,#BFB3CC);--plum:light-dark(#2B2238,#E9DDF7);--onplum:light-dark(#FBF6EF,#2B2238);--line:light-dark(#EDE3D6,#3A3047);--green:#6FAE7E;--greent:light-dark(#DCEBDD,#24382A);--greenk:light-dark(#1F4A2B,#BFE3C7);--peach:#F2A48B;--peacht:light-dark(#FBDDD2,#43291F);--peachk:light-dark(#7E2F1A,#F7C3B1);--blue:#7C8BDB;--bluet:light-dark(#DDE2F7,#262C4D);--bluek:light-dark(#26306E,#C9D0F5);--yel:#E5B83B;--yelt:light-dark(#FCEFC7,#3D3315);--yelk:light-dark(#4A3500,#F3DE9C);--pink:#D97AB0;--pinkt:light-dark(#F6DCEB,#41243A);--teal:#5FA8B5;--tealt:light-dark(#E3F0F2,#1F3539);--tealk:light-dark(#143F46,#BFE2E8);--lav:#A88BD6;--lavt:light-dark(#E9DDF7,#33284A);--lavk:light-dark(#3D2563,#DCCDF3);--sand:#C9B79C;--sandt:light-dark(#F1E8DC,#3A3226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.02em}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:560px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;gap:12px;padding-top:env(safe-area-inset-top)}
+.top h1{margin:0;font-size:28px;font-weight:800;line-height:1.1}
+.kick{font-size:13px;font-weight:700;color:var(--mute)}
+.back{width:44px;height:44px;border-radius:22px;border:none;background:var(--soft);display:grid;place-items:center;cursor:pointer;flex:none}
+.card{background:var(--card);border-radius:22px;padding:16px 18px;box-shadow:0 1px 0 var(--line)}
+.hero{background:var(--plum);color:var(--onplum);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.hero .big{font-size:64px;font-weight:800;line-height:1}
+h2{margin:4px 0 0;font-size:19px;font-weight:700}
+.row{display:flex;align-items:center;gap:12px}
+.between{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;font-weight:800;font-family:'Bricolage Grotesque',sans-serif}
+.list{display:flex;flex-direction:column;gap:10px}
+.tap{cursor:pointer;border:none;text-align:left;width:100%;color:inherit;font:inherit}
+.small{font-size:13px;font-weight:700;color:var(--mute)}
+.btn{min-height:52px;border-radius:26px;border:none;background:var(--plum);color:var(--onplum);font-weight:800;padding:0 20px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn.soft{background:var(--soft);color:var(--ink)}
+.btn.peach{background:var(--peach);color:#2B2238}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns>.btn{flex:1 1 140px}
+.bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.bar>i{display:block;height:100%;border-radius:5px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{border-radius:20px;padding:14px 12px;display:flex;flex-direction:column;gap:6px;min-height:92px;border:none;text-align:left;cursor:pointer;font:inherit}
+.tile b{font-size:14px}
+.pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:10px;white-space:nowrap}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.li:last-child{border-bottom:none}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.empty{color:var(--mute);font-weight:600;text-align:center;padding:12px}
+.quip{font-weight:700;color:var(--mute);font-size:15px;margin:-6px 0 0}
+.lvl{display:flex;align-items:center;gap:12px;background:var(--lavt);color:var(--lavk);border-radius:22px;padding:14px 16px;border:none;width:100%;text-align:left;cursor:pointer;font:inherit}
+.medal{width:56px;height:56px;border-radius:28px;display:grid;place-items:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:13px;text-align:center;line-height:1.05;flex:none}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.badge{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px;font-weight:800}
+.badge.off{opacity:.35;filter:grayscale(1)}
+.conf{position:fixed;top:-10px;width:10px;height:14px;border-radius:3px;z-index:30;animation:fall 1.6s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
+</style>
+<main id="app" aria-live="polite"><p class="empty">Loading your money…</p></main>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav.tabs>div{display:flex;gap:4px;max-width:560px;width:100%;justify-content:space-around;align-items:center}
+nav.tabs button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;color:var(--mute);min-width:60px;min-height:48px;cursor:pointer}
+nav.tabs button[aria-current=page]{color:var(--ink)}
+nav.tabs .add{width:56px;height:56px;border-radius:28px;background:var(--peach);color:#2B2238;font-size:30px;font-weight:700;justify-content:center}
+</style>
+<nav class="tabs" aria-label="Main"><div>
+<button data-go="today"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button>
+<button data-go="envelopes"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Envelopes</button>
+<button class="add" data-act="log" aria-label="Log a spend">+</button>
+<button data-go="big"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22V11"/><path d="M12 15c-5 0-8-3-8-8 5 0 8 3 8 8z"/><path d="M12 11c0-5 3-8 8-8 0 5-3 8-8 8z"/></svg>Goals</button>
+<button data-go="more"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+</div></nav>
+
+<style>
+dialog.sheet{border:none;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92vh;border-radius:28px 28px 0 0;background:var(--bg);color:var(--ink)}
+dialog.sheet::backdrop{background:rgba(30,20,40,.55)}
+.sh{padding:14px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.sh .grab{align-self:center;width:44px;height:5px;border-radius:3px;background:var(--line)}
+.sh h2{margin:0;font-size:24px;font-weight:800}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label,.fld .lab{font-size:13px;font-weight:800;color:var(--mute)}
+.fld input,.fld select{height:52px;border-radius:16px;border:2px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;font-weight:700;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid transparent;background:var(--soft);font-weight:800;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--ink)}
+.chk{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:16px;padding:12px 16px;font-weight:800}
+.chk input{width:26px;height:26px;accent-color:#2B2238}
+.danger{background:none;border:none;color:var(--peachk);font-weight:800;min-height:44px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--plum);color:var(--onplum);padding:12px 18px;border-radius:20px;font-weight:800;z-index:20;max-width:90vw}
+</style>
+<dialog class="sheet" id="sheet" aria-label="Edit"></dialog>
+<div id="toastBox"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=(n,d)=>{n=Number(n)||0;const neg=n<0;n=Math.abs(n);const s=n.toLocaleString('en-AU',{minimumFractionDigits:d??(n%1?2:0),maximumFractionDigits:d??2});return (neg?'-$':'$')+s};
+const m2=n=>money(n,2);
+const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isNaN(n)?0:Math.round(n*100)/100};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const nice=s=>pd(s).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+const COLORS={green:['--green','--greent','--greenk'],peach:['--peach','--peacht','--peachk'],blue:['--blue','--bluet','--bluek'],yel:['--yel','--yelt','--yelk'],pink:['--pink','--pinkt','--peachk'],teal:['--teal','--tealt','--tealk'],lav:['--lav','--lavt','--lavk'],sand:['--sand','--sandt','--yelk']};
+const cv=(c,i)=>`var(${(COLORS[c]||COLORS.blue)[i]})`;
+
+/* ---------- your data comes from your backup or sync; nothing personal lives in this file ---------- */
+const SEED=()=>BLANK();
+
+/* ---------- sync settings: paste your Supabase project URL and anon (public) key here ---------- */
+const SB_URL='https://edlswiwtimlnyciehcoo.supabase.co', SB_KEY='sb_publishable_dus2dBZpWLbo-OPsVRS2vQ_APNhNWNx';
+/* ---------- a fresh start for someone new (like Rich) ---------- */
+const BLANK=()=>({v:1,annie:false,name:'',hourly:0,
+ pay:{usual:0,next:addDays(todayStr(),7),every:14},
+ accounts:{everyday:0,little:0,big:0,donttouch:0},
+ fills:{donttouch:0,big:0,bigGoal:''},groceries:{fill:0,left:0},
+ envelopes:[{id:'car',name:'Car & transport',fill:0,bal:0,color:'blue',borrow:false},{id:'medical',name:'Medical & health',fill:0,bal:0,color:'green',borrow:false},{id:'clothes',name:'Clothes',fill:0,bal:0,color:'teal',borrow:false},{id:'gifts',name:'Gifts',fill:0,bal:0,color:'peach',borrow:true}],
+ little:[{id:'treats',name:'Treats',what:'Eating out, takeaway, days out',fill:0,bal:0,color:'peach'},{id:'hobby',name:'Hobby money',what:'Whatever you love',fill:0,bal:0,color:'lav'}],
+ littleV2:1,backV2:1,goals:[],bills:[],wants:[],wins:[],
+ tight:{on:false,title:'Smaller pays plan',pays:[],steps:[]},
+ lotto:{fee:10,players:[],round:{start:todayStr(),paid:{}},credit:{},history:[]},
+ back:{owed:[],found:[]}, tx:[],game:{xp:0,streak:0,best:0,last:'',badges:{},days:0}});
+/* ---------- state & saving ---------- */
+let S=null,sb=null,sbUser=null,ready=false,saveT=0,lastSaved='',syncNote='';
+const syncOn=()=>!!sb&&!!sbUser;
+const LS='annie-money-v1';
+try{const c=localStorage.getItem(LS);if(c)S=JSON.parse(c)}catch(e){}
+function fix(s){if(s.annie===undefined)s.annie=true;const b=s.annie?SEED():BLANK();for(const k in b)if(s[k]===undefined)s[k]=b[k];if(s.back&&!s.backV2){s.back.owed.forEach(o=>{if(/missing lease deductions/i.test(o.what||''))o.cash=false});s.backV2=1}if(Array.isArray(s.bills))s.bills=s.bills.filter(x=>!/dream home/i.test(x.name||''));s.game.badges=s.game.badges||{};if(s.little&&!s.littleV2){const g=id=>s.little.find(e=>e.id===id);const eat=g('eat'),tr=g('treat'),fun=g('fun'),yarn=g('yarn');if(eat||tr||fun){const tb=(eat?.bal||0)+(tr?.bal||0),hb=(fun?.bal||0)+(yarn?.bal||0);s.little=s.little.filter(e=>!['eat','treat','fun','yarn'].includes(e.id));s.little.unshift({id:'treats',name:'Treats',what:'Eating out, takeaway, bowling and a burger, days out',fill:(eat?.fill||140)+(tr?.fill||75),bal:Math.round(tb*100)/100,color:'peach'},{id:'hobby',name:'Hobby money',what:'Yarn, Spotlight fabric, craft supplies',fill:(fun?.fill||80)+(yarn?.fill||0),bal:Math.round(hb*100)/100,color:'lav'})}s.littleV2=1}return s}
+function save(){
+ if(S)S._ts=Date.now();
+ try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+ if(!syncOn()||!ready)return;
+ clearTimeout(saveT);saveT=setTimeout(push,800);
+}
+async function push(){if(!syncOn())return;if(S.tx.length>400)S.tx=S.tx.slice(-400);const body=JSON.stringify(S);if(body===lastSaved)return;
+ const {error}=await sb.from('app_state').upsert({user_id:sbUser.id,data:S,updated_at:new Date(S._ts||Date.now()).toISOString()});
+ if(error){syncNote='Saved on this phone. Will sync when online.'}else{lastSaved=body;syncNote='Synced '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}}
+async function pull(first){if(!syncOn())return;const {data,error}=await sb.from('app_state').select('data,updated_at').eq('user_id',sbUser.id).maybeSingle();
+ if(error){syncNote='Could not reach sync. Using this phone\'s copy.';ready=true;return}
+ const remoteTs=data?Date.parse(data.updated_at):0,localTs=S?._ts||0;
+ if(data&&(remoteTs>localTs||!S)){S=fix(data.data);S._ts=remoteTs;lastSaved=JSON.stringify(S);try{localStorage.setItem(LS,lastSaved)}catch(e){}rollBills();render()}
+ ready=true;if(!data||localTs>remoteTs){if(!S)S=BLANK();await push()}syncNote=syncNote||'Synced';if(first)render()}
+function commit(msg){save();render();if(msg)toast(msg)}
+function toast(t){const b=$('#toastBox');b.innerHTML='<div class="toast" role="status">'+esc(t)+'</div>';clearTimeout(toast.t);toast.t=setTimeout(()=>b.innerHTML='',3200)}
+
+/* ---------- money maths ---------- */
+function rollBills(){let ch=false;const t=todayStr();for(const b of S.bills){while(b.freq!=='once'&&b.next<t){b.next=b.freq==='week'?addDays(b.next,7):b.freq==='fortnight'?addDays(b.next,14):(()=>{const d=pd(b.next);d.setMonth(d.getMonth()+1);return ds(d)})();ch=true}}S.bills=S.bills.filter(b=>!(b.freq==='once'&&b.done));return ch}
+const daysToPay=()=>Math.max(1,daysBetween(todayStr(),S.pay.next));
+const littleLeft=()=>S.little.reduce((a,e)=>a+(+e.bal||0),0);
+const safeToday=()=>littleLeft()/daysToPay();
+const envTotal=()=>S.envelopes.reduce((a,e)=>a+(+e.bal||0),0);
+const billsBeforePay=()=>S.bills.filter(b=>b.next>=todayStr()&&b.next<S.pay.next).reduce((a,b)=>a+(+b.amt||0),0);
+const lottoHeld=()=>{const L=S.lotto;return L.players.filter(p=>!p.self&&!p.cash&&L.round.paid[p.id]).length*L.fee};
+const everydayFree=()=>S.accounts.everyday-S.groceries.left-envTotal()-billsBeforePay()-lottoHeld();
+const stage=p=>p>=1?4:p>=.7?3:p>=.4?2:p>=.1?1:0;
+const STAGES=['Seedling','Sprout','Leafy','Budding','In bloom'];
+
+/* ---------- little drawings ---------- */
+function envSVG(c,pct,label,w){const peek=pct>0?Math.round(4+Math.min(1,pct)*30):-99,k=cv(c,0),t=cv(c,1);return `<svg width="${w||'100%'}" height="${w?Math.round(w*.69):80}" viewBox="0 0 140 96" aria-hidden="true" shape-rendering="geometricPrecision"><path d="M12 36 70 8l58 28v50a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z" fill="${k}" stroke="${k}" stroke-width="4" stroke-linejoin="round"/>${pct>0?`<rect x="24" y="${40-peek}" width="92" height="58" rx="6" fill="#fff"/><rect x="34" y="${49-peek}" width="50" height="6" rx="3" fill="${t}"/>`:''}<path d="M12 46 70 70l58-24v40a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z" fill="${t}" stroke="${t}" stroke-width="4" stroke-linejoin="round"/>${label?`<text x="70" y="86" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-size="15" font-weight="800" fill="${cv(c,2)}">${esc(label)}</text>`:''}</svg>`}
+function plantSVG(st,label){const leaves=[
+ '<path d="M60 104V88" stroke="#6FAE7E" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="86" r="5" fill="#8FC79B"/>',
+ '<path d="M60 104V72" stroke="#6FAE7E" stroke-width="5" stroke-linecap="round"/><path d="M60 84c-14 0-22-10-22-22 13 0 22 8 22 22z" fill="#8FC79B"/><path d="M60 78c0-13 9-22 22-22 0 13-8 22-22 22z" fill="#B7E0BF"/>',
+ '<path d="M60 104V56" stroke="#6FAE7E" stroke-width="5" stroke-linecap="round"/><path d="M60 90c-16 0-24-10-24-22 14 0 24 8 24 22z" fill="#8FC79B"/><path d="M60 80c0-14 10-22 24-22 0 14-9 22-24 22z" fill="#B7E0BF"/><path d="M60 66c-12 0-18-8-18-18 10 0 18 6 18 18z" fill="#6FAE7E"/><path d="M60 60c0-10 7-16 17-16 0 10-6 16-17 16z" fill="#8FC79B"/>',
+ '<path d="M60 104V46" stroke="#6FAE7E" stroke-width="5" stroke-linecap="round"/><path d="M60 90c-16 0-24-10-24-22 14 0 24 8 24 22z" fill="#8FC79B"/><path d="M60 80c0-14 10-22 24-22 0 14-9 22-24 22z" fill="#B7E0BF"/><path d="M60 64c-12 0-18-8-18-18 10 0 18 6 18 18z" fill="#6FAE7E"/><circle cx="60" cy="40" r="9" fill="#F7BFA9"/><circle cx="60" cy="40" r="4" fill="#E5B83B"/>',
+ '<path d="M60 104V46" stroke="#6FAE7E" stroke-width="5" stroke-linecap="round"/><path d="M60 90c-16 0-24-10-24-22 14 0 24 8 24 22z" fill="#8FC79B"/><path d="M60 80c0-14 10-22 24-22 0 14-9 22-24 22z" fill="#B7E0BF"/><g fill="#F2A48B"><circle cx="60" cy="26" r="9"/><circle cx="47" cy="36" r="9"/><circle cx="73" cy="36" r="9"/><circle cx="51" cy="50" r="9"/><circle cx="69" cy="50" r="9"/></g><circle cx="60" cy="40" r="8" fill="#E5B83B"/>'][st];
+ return `<svg width="120" height="140" viewBox="0 0 120 140" aria-hidden="true"><ellipse cx="60" cy="132" rx="46" ry="6" fill="rgba(0,0,0,.18)"/>${leaves}<path d="M22 100h76l-8 30a6 6 0 0 1-6 5H36a6 6 0 0 1-6-5z" fill="#F2A48B"/><rect x="18" y="94" width="84" height="14" rx="5" fill="#F7BFA9"/><text x="60" y="124" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-size="12" font-weight="800" fill="#7E2F1A">${esc((label||'').slice(0,8))}</text></svg>`}
+const BACK='<button class="back" data-go="today" aria-label="Back to Today"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>';
+const top_=(kick,title,back)=>top(kick,title,back);
+const top=(kick,title,back)=>`<div class="top">${back===false?'':BACK}<div><div class="kick">${kick}</div><h1>${title}</h1></div></div>`;
+
+/* ---------- fun stuff ---------- */
+const pick=a=>{let t=a[Math.floor(Math.random()*a.length)];if(typeof t==='string'&&S&&!S.annie){t=t.replace(/Annie/g,S.name||'legend').replace(/Matt/g,'Future you').replace(/ in London| closer to a proper English cuppa in London/g,'')}return t};
+const Q={
+ back:["Money back in the envelope. Chasing people up is a whole skill and you've got it.","Paid back! Your bank account just exhaled.","Ka-ching. Debt collector Annie strikes again."],
+ found:["Found money! Like finding \$20 in last winter's coat, but on purpose.","Marketplace mogul. Decluttering AND getting paid.","Free money energy. Give it a job before it wanders off."],
+ log:["Logged! Future Annie just blew you a kiss.","Boom, tracked. Basically an accountant now.","Into the books it goes. Very official. Very boss.","Noted. Your envelopes feel so seen right now.","Tracked like a pro. Matt would be proud.","Logged. Treat yourself to a tea, it's free at home.","Another one logged. Look at you, being a grown-up."],
+ red:["Oops, that envelope's in the red. No drama, we move a little from a friendly one.","That envelope's had a big day. Borrow from Hair & beauty or Gifts if you need to."],
+ payday:["PAYDAY! Every dollar has a job and you're the boss.","Money's in, jobs handed out. CEO behaviour.","Payday done. Your envelopes are doing a little dance."],
+ letgo:m=>[`You just saved ${m} by doing... nothing. Iconic.`,`${m} stays home with you. Fiscal queen.`,`Let it go! ${m} closer to a proper English cuppa in London.`],
+ boost:["Your plant just did a happy little wiggle.","Watered! London is getting closer.","Boost! Big Ben can hear you coming."],
+ balances:["Balances checked. Knowledge is power, and also less scary.","All up to date. That took guts and about 30 seconds."],
+ lotto:["Lotto sorted. Fingers crossed, syndicate queen.","Tickets paid. If you win, remember the little people (me)."],
+ hello:["Tea first, money second. Actually, both.","Put the kettle on. Your envelopes have news.","Knit one, save one.","Your budget is like a good jumper: snug, not tight.","Remember: it's not a yarn stash, it's a curated collection.","You've got this. And if you don't, there's a Rough day button.","Small steps count. Even tiny ones. Especially tiny ones.","Your money has a plan now. Look at you go.","Every dollar with a job is a dollar not running off to Kmart.","Today's mission: be slightly more organised than yesterday."]
+};
+const safeQuip=v=>v<=0?"Little Spend's resting till payday. The fridge has snacks.":v<10?"Tight but doable. A cuppa at home is basically a spa day.":v<25?"Enough for an acai bowl and a smug feeling.":v<45?"Comfy! A treat, or a little boost for London?":"You're rolling! Maybe give your UK plant a drink?";
+const LEVELS=['Coin Seedling','Envelope Wrangler','Budget Sprout','Payday Boss','Money Gardener','Savings Sorceress','Treasury Queen','London Bound'];
+const lvl=x=>Math.min(LEVELS.length-1,Math.floor((x||0)/150));
+const BADGES=[
+ ['first','First log','Logged your first spend'],['week','7-day streak','Checked in 7 days in a row'],['payday','Payday boss','Did the payday split'],
+ ['letgo','Let it go','Let go of something you wanted'],['boost','Green thumb','Boosted a goal'],['lotto','Syndicate queen','Paid The Lott'],
+ ['balances','Brave face','Checked your real balances'],['full','Envelope full','Filled an envelope to its goal'],['bloom','In bloom','Finished a goal'],['found','Treasure hunter','Logged found money or got paid back']];
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=['#F2A48B','#E5B83B','#6FAE7E','#7C8BDB','#D97AB0'];for(let i=0;i<40;i++){const d=document.createElement('i');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=c[i%5];d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}}
+function award(xp,badge){const g=S.game,before=lvl(g.xp);g.xp=(g.xp||0)+xp;const t=todayStr();if(g.last!==t){const y=addDays(t,-1);g.streak=g.last===y?g.streak+1:1;g.best=Math.max(g.best||0,g.streak);g.last=t;g.days=(g.days||0)+1;g.xp+=5;if(g.streak>=7&&!g.badges.week){g.badges.week=t;setTimeout(()=>toast('Badge unlocked: 7-day streak! You absolute legend.'),2700);confetti()}}
+ if(badge&&!g.badges[badge]){g.badges[badge]=t;const b=BADGES.find(x=>x[0]===badge);setTimeout(()=>toast('Badge unlocked: '+b[1]+'!'),2700);confetti()}
+ if(lvl(g.xp)>before){setTimeout(()=>toast('Level up! You are now a '+LEVELS[lvl(g.xp)]+'.'),5200);confetti()}}
+
+const SHAME_EMPTY={groups:[],months:{},total:0,trips:0,mcd:{},places:[]};
+const FF=[["McDonald's",/mcdonald|maccas|macca/i],['Uber Eats',/uber ?eats/i],["Hungry Jack's",/hungry jack/i],["Domino's",/domino/i],['KFC',/kfc/i],['Red Rooster',/red rooster/i],['Fish & chips',/fish art|fish ?(&|and|n) ?chips|fins/i],['Donut King',/donut king/i],['Other fast food',/subway|baskin|noodle box|kebab|oporto|nando|guzman|zambrero|taco bell|pizza hut|grill'?d|momo/i]];
+const ffOf=w=>{for(const [n,r] of FF)if(r.test(w||''))return n;return null};
+const lottoDays=()=>{const last=addDays(S.pay.next,-S.pay.every);return [addDays(last,1),addDays(S.pay.next,1)]};
+const lottoDue=()=>{if(!S.lotto.players.length)return null;const [a]=lottoDays();const t=todayStr();return t>=a&&S.lotto.bought!==a?a:null};
+
+/* ---------- views ---------- */
+const V={};
+V.today=()=>{const d=daysToPay(),L=littleLeft(),sf=safeToday(),free=everydayFree();const T=S.tight;const gap=T.on?T.pays.reduce((a,p)=>a+Math.max(0,S.pay.usual-p.amt),0):0;
+ const coming=[{n:'Payday',d:S.pay.next,a:'about '+money(S.pay.usual),pay:true},...(S.lotto.players.length?[{n:'Buy the lotto ticket',d:lottoDays()[1],a:money(S.lotto.players.length*S.lotto.fee)}]:[]),...S.bills.filter(b=>b.next>=todayStr()).sort((a,b)=>a.next<b.next?-1:1).slice(0,4).map(b=>({n:b.name,d:b.next,a:m2(b.amt)}))].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.pay?-1:1)).slice(0,5);
+ const uk=S.goals.find(g=>g.id===S.fills.bigGoal)||S.goals[0];
+ return `<div class="top"><div style="flex:1"><div class="kick">${esc(new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'}))}</div><h1>Hey ${esc(S.name||'there')}</h1></div><button class="back" data-go="settings" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div>
+ ${!S.name?'<button class="card tap" data-go="settings" style="background:var(--peacht)"><b style="color:var(--peachk)">Welcome! Let\'s make this yours</b><div class="small" style="color:var(--peachk)">Add your name, pay and payday in Settings, then set up envelopes and bills. Everything starts at \$0.</div></button>':''}
+ <p class="quip">${esc(pick(Q.hello))}</p>${sb&&!sbUser?'<button class="card tap" data-go="settings" style="background:var(--bluet)"><b style="color:var(--bluek)">Turn on sync</b><div class="small" style="color:var(--bluek)">Sign in so your phone and computer match.</div></button>':''}
+ <section class="hero" aria-label="Safe to spend today"><span class="small" style="color:inherit;opacity:.85">Little Spend · safe to spend today</span>
+ <div class="row" style="align-items:baseline;gap:4px"><span class="num" style="font-size:30px;font-weight:700">$</span><span class="num big">${esc(Math.max(0,sf).toFixed(2))}</span></div>
+ <span style="opacity:.9">${m2(L)} left for treats and hobbies. Shared over ${d} day${d>1?'s':''} until payday on ${esc(nice(S.pay.next))}.</span><b style="opacity:.95">${esc(safeQuip(sf))}</b></section>
+ ${(()=>{const g=S.game,l=lvl(g.xp),into=(g.xp||0)-l*150;return `<button class="lvl" data-go="trophies"><span class="medal" style="background:var(--yel);color:#3D2B00">LV ${l+1}</span><span style="flex:1"><b>${esc(LEVELS[l])}</b><div class="small" style="color:inherit">${g.streak||0}-day streak · ${Object.keys(g.badges||{}).length} of ${BADGES.length} badges</div><div class="bar" style="margin-top:6px;background:var(--card)"><i style="width:${l===LEVELS.length-1?100:into/150*100}%;background:var(--lav)"></i></div></span></button>`})()}
+ <h2>Your four accounts</h2><div class="list">
+ ${acct('everyday','Everyday','Rent, bills, groceries, envelopes',S.accounts.everyday,'green','H',`Free: ${m2(free)}`,'envelopes')}
+ ${acct('little','Little Spend',S.little.length+' envelopes · tap to open',S.accounts.little,'peach','L','of '+money(S.little.reduce((a,e)=>a+e.fill,0)),'little')}
+ ${acct('big','Big Spend',uk?esc(uk.name):'Savings goals',S.accounts.big,'blue','B',uk?'of '+money(uk.target):'','big')}
+ ${acct('donttouch',"Don't Touch",'Long-term savings',S.accounts.donttouch,'sand','D','+'+money(S.fills.donttouch)+' each payday','')}
+ </div>
+ ${lottoDue()?`<div class="card row" style="background:var(--yelt);border:2px solid var(--yel)"><span style="flex:1"><b style="color:var(--yelk)">${lottoDue()===todayStr()?"It's lotto Wednesday!":'Lotto ticket still to buy'}</b><div class="small" style="color:var(--yelk)">Buy the syndicate ticket (${money(S.lotto.players.length*S.lotto.fee)}). Millionaire era loading…</div></span><button class="btn" style="min-height:44px" data-act="lottobought">Bought it</button></div>`:''}
+ ${T.on&&gap>0?`<button class="card tap" data-go="tight" style="background:var(--yelt);border:2px solid var(--yel)"><b style="color:var(--yelk)">${esc(T.title)}: smaller pays ahead</b><div class="small" style="color:var(--yelk)">About ${money(gap)} less than usual over the next pays. See the plan</div></button>`:''}
+ <div class="grid3">
+  <button class="tile" data-go="want" style="background:var(--yelt);color:var(--yelk)"><b>I want…</b><span class="small" style="color:inherit">${S.wants.filter(w=>!w.done).length} on hold</span></button>
+  <button class="tile" data-go="lookback" style="background:var(--lavt);color:var(--lavk)"><b>Look back</b><span class="small" style="color:inherit">${esc(new Date().toLocaleDateString('en-AU',{month:'long'}))}</span></button>
+  <button class="tile" data-go="rough" style="background:var(--tealt);color:var(--tealk)"><b>Rough day</b><span class="small" style="color:inherit">Keep it simple</span></button>
+ </div>
+ <div class="between"><h2>Coming up</h2><button class="btn soft" style="min-height:40px" data-go="bills">Bills calendar</button></div><div class="card" style="padding:4px 18px">${coming.map(c=>`<div class="li"><span><b>${esc(c.n)}</b> <span class="small">· ${esc(nice(c.d))}</span></span><b style="${c.pay?'color:var(--greenk)':''}">${esc(c.a)}</b></div>`).join('')}</div>
+ ${(()=>{const o=owedLeft();return o>0?`<button class="card tap between" data-go="back" style="background:var(--greent)"><span><b style="color:var(--greenk)">Money back</b><div class="small" style="color:var(--greenk)">${backPeople().slice(0,3).map(x=>esc(x[0])).join(', ')} owe${backPeople().length===1&&backPeople()[0][0]!=='You'?'s':''} you</div></span><b class="num" style="font-size:22px;color:var(--greenk)">${money(o)}</b></button>`:''})()}
+ <div class="btns"><button class="btn peach" data-act="log">+ Log a spend</button><button class="btn ghost" data-act="balances">Check balances</button></div>
+ <button class="btn soft" data-go="payday">Payday: fill your envelopes</button>`};
+function acct(k,name,sub,bal,c,ini,right,go){return `<button class="card tap row" ${go?`data-go="${go}"`:`data-act="editacct" data-k="${k}"`}><span class="ico" style="background:${cv(c,1)};color:${cv(c,2)}">${ini}</span><span style="flex:1"><b>${name}</b><div class="small">${sub}</div></span><span style="text-align:right"><span class="num" style="font-size:20px;font-weight:700">${m2(bal)}</span><div class="small">${right}</div></span></button>`}
+
+V.envelopes=()=>{const g=S.groceries,d=daysToPay();return top('Inside Everyday','Envelopes')+`
+ <button class="card tap" data-act="editgroc" style="border:3px solid var(--green);display:flex;flex-direction:column;gap:10px">
+  <div class="row">${envSVG('green',g.left/g.fill,'',64)}<span style="flex:1"><b style="font-size:17px">Groceries</b><div class="small">${m2(g.fill)} each payday · resets ${esc(nice(S.pay.next))}</div></span></div>
+  <div class="between"><span class="num" style="font-size:34px;font-weight:800">${m2(g.left)} left</span><b style="color:var(--greenk)">${m2(g.left/d)} a day</b></div>
+  <div class="bar"><i style="width:${Math.max(0,Math.min(100,g.left/g.fill*100))}%;background:var(--green)"></i></div></button>
+ <div class="between"><h2>Saving-up envelopes</h2><span class="small">${m2(envTotal())} in them</span></div>
+ <div class="grid2">${S.envelopes.map(e=>`<button class="card tap" data-act="editenv" data-id="${esc(e.id)}" style="display:flex;flex-direction:column;gap:6px;padding:14px">${envSVG(e.color,e.target?e.bal/e.target:Math.min(1,e.bal/(e.fill*6||1)),money(e.bal))}<div class="between"><b>${esc(e.name)}</b>${e.bal<=0?'<span class="pill" style="background:var(--peacht);color:var(--peachk)">Empty</span>':''}</div><span class="small">+${m2(e.fill)} each payday${e.target?' · goal '+money(e.target):''}</span></button>`).join('')}</div>
+ <div class="btns"><button class="btn" data-act="move" data-scope="env">Move money</button><button class="btn ghost" data-act="editenv" data-id="">+ Envelope</button></div>`};
+
+V.little=()=>{const L=littleLeft(),d=daysToPay();return top(money(S.little.reduce((a,e)=>a+e.fill,0))+' every payday','Little Spend')+`
+ <section class="card" style="background:var(--peacht)"><span class="small" style="color:var(--peachk)">Left until ${esc(nice(S.pay.next))}</span><div class="num" style="font-size:48px;font-weight:800;line-height:1.05">${m2(L)}</div><span>About ${m2(L/d)} a day.</span></section>
+ <div class="list">${S.little.map(e=>`<button class="card tap row" data-act="editlittle" data-id="${esc(e.id)}">${envSVG(e.color,e.bal/(e.fill||1),'',76)}<span style="flex:1"><b>${esc(e.name)}</b><div class="small">${esc(e.what||'')}</div></span><span style="text-align:right"><span class="num" style="font-size:20px;font-weight:800">${m2(e.bal)}</span><div class="small">of ${money(e.fill)}</div></span></button>`).join('')}</div>
+ <div class="btns"><button class="btn" data-act="move" data-scope="little">Move between</button><button class="btn ghost" data-act="editlittle" data-id="">+ Envelope</button></div>`};
+
+V.big=()=>top('Saving up for','Big Spend goals')+S.goals.map(g=>{const p=g.target?g.saved/g.target:0,st=stage(p);const paysLeft=Math.max(0,Math.floor(daysBetween(todayStr(),g.by)/14));const per=S.fills.bigGoal===g.id?S.fills.big:0;const proj=g.saved+per*paysLeft;const short=Math.max(0,g.target-proj);
+ return `<section class="card" style="background:${cv(g.color,1)};display:flex;flex-direction:column;gap:12px"><div class="between"><span><b style="color:${cv(g.color,2)}">${esc(g.name)}</b><div class="small" style="color:${cv(g.color,2)}">by ${esc(pd(g.by).toLocaleDateString('en-AU',{month:'long',year:'numeric'}))}</div></span><button class="btn soft" style="min-height:44px" data-act="editgoal" data-id="${esc(g.id)}">Edit</button></div>
+ <div class="row" style="align-items:flex-end">${plantSVG(st,g.name.split(' ')[0])}<div><div class="num" style="font-size:44px;font-weight:800;line-height:1">${money(g.saved)}</div><div class="small">of ${money(g.target)}</div><span class="pill" style="background:var(--card);display:inline-block;margin-top:6px">${STAGES[st]} · stage ${st+1} of 5</span></div></div>
+ <div class="bar"><i style="width:${Math.min(100,p*100)}%;background:${cv(g.color,0)}"></i></div>
+ <span>${per?`${money(per)} a payday gets you to about ${money(proj)} by then. ${short?`<b>${money(short)} short</b>, so boosts help.`:'<b>On track!</b>'}`:esc(g.note||'Not getting a payday amount right now.')}</span>
+ <button class="btn" data-act="boost" data-id="${esc(g.id)}">+ Add a boost</button></section>`}).join('')+`<button class="btn ghost" style="border-style:dashed" data-act="editgoal" data-id="">+ New goal</button>`;
+
+const payRows=()=>[{k:'groc',n:'Groceries this fortnight',a:S.groceries.fill,c:'green',grp:'Everyday envelopes'},...S.envelopes.map(e=>({k:'env:'+e.id,n:e.name,a:e.fill,c:e.color,grp:'Everyday envelopes'})),...S.little.map(e=>({k:'lit:'+e.id,n:e.name,a:e.fill,c:e.color,grp:'Little Spend'})),{k:'dt',n:"Don't Touch",a:S.fills.donttouch,c:'sand',grp:'Savings'},{k:'big',n:'Big Spend'+((g=>g?' · '+g.name:'')(S.goals.find(x=>x.id===S.fills.bigGoal))),a:S.fills.big,c:'blue',grp:'Savings'}];
+const occ=(st,en)=>{const out=[];for(const b of S.bills){let d=b.next,n=0;while(d<en&&n<40){if(d>=st)out.push({...b,next:d});if(b.freq==='once')break;d=b.freq==='week'?addDays(d,7):b.freq==='fortnight'?addDays(d,14):(()=>{const x=pd(d);x.setMonth(x.getMonth()+1);return ds(x)})();n++}}return out.sort((a,b)=>a.next<b.next?-1:1)};
+const billsThisFortnight=()=>occ(S.pay.next,addDays(S.pay.next,S.pay.every));
+V.payday=()=>{const rows=payRows(),bills=billsThisFortnight(),bt=bills.reduce((a,b)=>a+b.amt,0);let grp='';
+ return top('Payday · '+esc(nice(S.pay.next)),'Fill your envelopes')+`
+ <div class="fld"><label for="payamt">How much landed in Everyday?</label><input id="payamt" inputmode="decimal" value="${esc(S.pay.usual)}"></div>
+ <section class="card" id="payleft" style="position:sticky;top:8px;z-index:3;border:3px solid var(--green)"></section>
+ <div class="btns"><button class="btn soft" data-act="payusual">Fill as usual</button><button class="btn soft" data-act="payzero">Start from $0</button></div>
+ <section class="card"><div class="between"><b>Bills this fortnight</b><b>${m2(bt)}</b></div><div class="small">${esc(bills.map(b=>b.name).join(', ')||'None due')}. This stays in Everyday. Edit them under More → Bills.</div></section>
+ <section class="card list" style="gap:4px">${rows.map(r=>{const h=r.grp!==grp?`<b style="margin-top:10px">${esc(grp=r.grp)}</b>`:'';return h+`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="ico" style="width:14px;height:36px;border-radius:7px;background:${cv(r.c,0)}"></span><label for="pr-${esc(r.k)}" style="flex:1;font-weight:800">${esc(r.n)}<div class="small">usually ${m2(r.a)}</div></label><button type="button" class="btn soft" style="min-height:40px;padding:0 10px" data-act="prskip" data-k="${esc(r.k)}" aria-label="Skip ${esc(r.n)}">$0</button><input id="pr-${esc(r.k)}" data-row="${esc(r.k)}" inputmode="decimal" value="${esc(r.a)}" style="width:96px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:0 10px;font-weight:800;text-align:right"></div>`}).join('')}</section>
+ <label class="chk"><span>Make these my usual amounts</span><input type="checkbox" id="payremember"></label>
+ <button class="btn" data-act="dopay">I've moved the money</button>
+ <span class="small" style="text-align:center">This fills each envelope in the app and moves money to Little Spend, Don't Touch and Big Spend. Do the bank transfers yourself.</span>`};
+V.want=()=>top('Pause first. Buying is allowed.','I want…')+`
+ <form id="wantForm" class="row"><label for="wname" style="position:absolute;left:-9999px">What do you want?</label><input id="wname" placeholder="What's catching your eye?" style="flex:2;height:52px;border-radius:26px;border:2px solid var(--line);background:var(--card);padding:0 16px;font-size:16px;font-weight:600"><label for="wprice" style="position:absolute;left:-9999px">Price</label><input id="wprice" inputmode="decimal" placeholder="$" style="flex:1;height:52px;border-radius:26px;border:2px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;font-weight:700"><button class="btn" aria-label="Add" style="min-width:52px;padding:0">+</button></form>
+ ${S.wants.filter(w=>!w.done).map(w=>{const hrs=w.price/S.hourly,left=Math.max(0,48-(Date.now()-w.at)/36e5),uk=S.fills.big||0;
+ return `<section class="card list"><div class="between"><span><span class="pill" style="background:${left>0?'var(--peacht);color:var(--peachk)':'var(--greent);color:var(--greenk)'}">${left>0?'Cooling off · '+Math.ceil(left)+' hours left':'Ready to decide'}</span><div style="font-size:18px;font-weight:800;margin-top:6px">${esc(w.name)}</div></span><span class="num" style="font-size:26px;font-weight:800">${money(w.price)}</span></div>
+ <div class="grid2"><div class="card" style="background:var(--yelt);box-shadow:none;padding:12px"><div class="num" style="font-size:22px;font-weight:800;color:var(--yelk)">${hrs.toFixed(1)} hours</div><span class="small" style="color:var(--yelk)">of your work, after tax</span></div><div class="card" style="background:var(--bluet);box-shadow:none;padding:12px"><div class="num" style="font-size:22px;font-weight:800;color:var(--bluek)">${uk?(w.price/uk).toFixed(1):'–'} paydays</div><span class="small" style="color:var(--bluek)">of goal saving</span></div></div>
+ <div class="btns"><button class="btn" data-act="wantbuy" data-id="${w.id}">Bought it</button><button class="btn ghost" data-act="wantkeep" data-id="${w.id}">Keep waiting</button><button class="btn soft" data-act="wantgo" data-id="${w.id}">Let it go</button></div></section>`}).join('')||'<p class="empty">Nothing on hold. Add something you want before you buy it.</p>'}
+ <section class="card" style="background:var(--greent)"><b style="color:var(--greenk)">Let go so far: ${money(S.wants.filter(w=>w.done==='go').reduce((a,w)=>a+w.price,0))}</b><div class="small" style="color:var(--greenk)">Money you didn't spend. Add it to a goal as a boost.</div></section>`;
+
+V.lookback=()=>{const now=new Date(),ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');const tx=S.tx.filter(t=>t.d.startsWith(ym));const by={};tx.forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amt);const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);const tot=tx.reduce((a,t)=>a+t.amt,0),mx=rows[0]?.[1]||1;
+ return top(esc(now.toLocaleDateString('en-AU',{month:'long',year:'numeric'})),'Look back')+`
+ <section class="hero" style="background:var(--lavk);color:#fff"><span class="small" style="color:inherit;opacity:.85">Logged in the app this month</span><span class="num big" style="font-size:48px">${money(tot)}</span><span style="opacity:.9">${tx.length} spends logged. Things you pay by direct debit aren't counted here.</span></section>
+ <h2>Where it went</h2><section class="card list">${rows.map(([c,a])=>`<div><div class="between"><b>${esc(c)}</b><b>${m2(a)}</b></div><div class="bar"><i style="width:${a/mx*100}%;background:var(--lav)"></i></div></div>`).join('')||'<p class="empty">Log a few spends and they show up here.</p>'}</section>
+ <div class="between"><h2>Wins</h2><button class="btn soft" style="min-height:44px" data-act="addwin">+ Win</button></div>
+ <div class="grid2">${S.wins.map((w,i)=>`<button class="card tap" data-act="editwin" data-id="${w.id}" style="background:${cv(['green','yel','blue','pink','lav','teal'][i%6],1)}"><div class="num" style="font-size:22px;font-weight:800">${esc(w.big)}</div><span class="small" style="color:inherit">${esc(w.text)}</span></button>`).join('')}</div>`};
+
+V.rough=()=>`<section style="min-height:70vh;display:flex;flex-direction:column;gap:20px;background:var(--tealt);color:var(--tealk);border-radius:28px;padding:24px;text-align:center;align-items:center;justify-content:center">
+ <div class="between" style="width:100%"><b>Rough day mode</b><button class="btn soft" style="min-height:44px" data-go="today">Back to normal</button></div>
+ ${plantSVG(1,'')}<h1 style="margin:0;font-size:30px">Just this one thing today</h1><div class="num" style="font-size:64px;font-weight:800;line-height:1">${money(Math.max(0,Math.floor(safeToday())))}</div><b>is fine to spend from Little Spend</b>
+ <span style="max-width:300px">Rent and bills are handled. Nothing needs logging. Everything else can wait until tomorrow.</span><b>${esc(pick(["You're doing better than you think, Annie.","Make a cup of tea. Pat a dog. Money can wait.","Knit a few rows. Money can wait.","Even Matt has rough days. Probably. Definitely.","Today's only job: be kind to Annie."]))}</b>
+ <button class="btn" style="background:var(--tealk);color:#fff;width:100%" data-act="log">I spent more than planned</button><span class="small" style="color:inherit">That's okay. It spreads out over the next few days.</span></section>`;
+
+V.tight=()=>{const T=S.tight;const rows=T.pays.map(p=>({...p,less:Math.max(0,S.pay.usual-p.amt)}));const gap=rows.reduce((a,r)=>a+r.less,0),plan=T.steps.reduce((a,s)=>a+(+s.amt||0),0),cov=T.steps.filter(s=>s.done).reduce((a,s)=>a+(+s.amt||0),0),left=Math.max(0,gap-cov),pc=gap?Math.min(100,cov/gap*100):100,pp=gap?Math.min(100,plan/gap*100):100,nd=T.steps.filter(s=>s.done).length;
+ return top('Plan for smaller pays',esc(T.title))+`
+ <label class="chk"><span>Show this plan on Today</span><input type="checkbox" id="tighton" ${T.on?'checked':''}></label>
+ <section class="card list"><div class="between"><b>Your next pays</b><button class="btn soft" style="min-height:44px" data-act="addpayrow">+ Pay</button></div>${rows.map((r,i)=>`<button class="tap" data-act="editpayrow" data-i="${i}" style="background:none"><div class="between"><b>${esc(nice(r.d))}</b><b style="color:${r.less>0?'var(--peachk)':'inherit'}">about ${money(r.amt)}</b></div><div class="bar"><i style="width:${Math.min(100,r.amt/S.pay.usual*100)}%;background:${r.less>0?'var(--peach)':'var(--green)'}"></i></div><span class="small">${r.less?money(r.less)+' less than usual':'Normal pay'}</span></button>`).join('')}</section>
+ <section class="card" style="background:${left?'var(--yelt)':'var(--greent)'};color:${left?'var(--yelk)':'var(--greenk)'};display:flex;flex-direction:column;gap:10px" aria-live="polite">
+  <div class="between"><b>Gap to cover</b><span class="small" style="color:inherit">${nd} of ${T.steps.length} steps done</span></div>
+  <div><span class="num" style="font-size:40px;font-weight:800">${money(cov)}</span> <b>of ${money(gap)} covered</b></div>
+  <div style="position:relative;height:18px;border-radius:9px;background:var(--card);overflow:hidden"><i style="position:absolute;inset:0 auto 0 0;width:${pp}%;background:repeating-linear-gradient(45deg,rgba(43,34,56,.12) 0 6px,transparent 6px 12px)"></i><i style="position:absolute;inset:0 auto 0 0;width:${pc}%;background:var(--green);border-radius:9px;transition:width .5s"></i></div>
+  <b>${left?money(left)+' still to cover'+(plan>=gap?' · tick off the steps below as you do them':' · your steps add up to '+money(plan)+', so add another step'):'Gap covered! Sorted, '+esc(S.name||'legend')+' 🎉'}</b>
+ </section>
+ <div class="between"><h2>How it's covered</h2><button class="btn soft" style="min-height:44px" data-act="addstep">+ Step</button></div>
+ <div class="list">${T.steps.map(s=>`<div class="card row" style="${s.done?'background:var(--greent)':''}"><input type="checkbox" data-act="stepdone" data-id="${s.id}" ${s.done?'checked':''} aria-label="Done" style="width:26px;height:26px;accent-color:#2B2238"><button class="tap" data-act="editstep" data-id="${s.id}" style="flex:1;background:none"><b style="${s.done?'text-decoration:line-through;opacity:.6':''}">${esc(s.t)}</b></button><b class="num" style="color:var(--greenk);${s.done?'':'opacity:.55'}">${s.done?'✓ ':''}${money(s.amt)}</b></div>`).join('')}</div>
+ <p class="small">Only borrow from envelopes marked "OK to borrow from": ${esc(S.envelopes.filter(e=>e.borrow).map(e=>e.name).join(', ')||'none yet')}.</p>`};
+
+V.lotto=()=>{const L=S.lotto,n=L.players.length,paidN=L.players.filter(p=>L.round.paid[p.id]).length,col=paidN*L.fee,tot=n*L.fee,end=addDays(L.round.start,13);
+ return top(n+' players · '+money(L.fee)+' a fortnight each','Lotto syndicate')+`
+ <section class="card" style="background:var(--yelt);color:var(--yelk);display:flex;flex-direction:column;gap:10px"><b>This round · ${esc(nice(L.round.start))} to ${esc(nice(end))}</b><div><span class="num" style="font-size:44px;font-weight:800">${money(col)}</span> <b>of ${money(tot)} collected</b></div>
+ <div style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:3px">${L.players.map(p=>`<i style="height:12px;border-radius:6px;background:${L.round.paid[p.id]?'var(--green)':'var(--card)'}"></i>`).join('')}</div>
+ <span class="small" style="color:inherit">Buy the ticket every Wednesday after payday. Next one: ${esc(nice(lottoDue()||lottoDays()[1]))}. ${n-paidN?'Waiting on '+(n-paidN)+'. ':'Everyone is in! '}Bank payments stay in Everyday, set aside for The Lott (${money(lottoHeld())} right now).</span></section>
+ <div class="between"><h2>Who's paid</h2><span class="small">Tap to tick off</span></div>
+ <section class="card" style="padding:4px 16px">${L.players.map(p=>{const pd_=L.round.paid[p.id],cr=L.credit[p.id]||0;return `<div class="li"><button class="tap row" data-act="lottotoggle" data-id="${p.id}" style="background:none;flex:1;min-height:44px"><span class="ico" style="width:32px;height:32px;border-radius:16px;background:${pd_?'var(--green)':'var(--soft)'};color:#fff">${pd_?'✓':''}</span><span><b>${esc(p.name)}</b><div class="small">${p.self?'Your share':p.cash?'Pays cash':'Pays into Everyday'}${cr?' · '+cr+' round'+(cr>1?'s':'')+' ahead':''}</div></span></button><button class="btn soft" style="min-height:40px;padding:0 12px" data-act="lottoplayer" data-id="${p.id}" aria-label="Edit ${esc(p.name)}">Edit</button></div>`}).join('')}</section>
+ <div class="btns"><button class="btn" data-act="lottopay" ${paidN<n?'style="opacity:.6"':''}>Paid The Lott · start next round</button><button class="btn ghost" data-act="lottoplayer" data-id="">+ Player</button></div>
+ <div class="fld"><label for="lfee">Each player pays</label><input id="lfee" inputmode="decimal" value="${esc(L.fee)}"></div>
+ ${L.history.length?`<h2>Past rounds</h2><section class="card" style="padding:4px 18px">${L.history.slice(-6).reverse().map(h=>`<div class="li"><span>${esc(nice(h.start))}</span><b>${h.paid}/${h.n} paid · ${money(h.amt)}</b></div>`).join('')}</section>`:''}`};
+
+V.trophies=()=>{const g=S.game,l=lvl(g.xp);return top('Your money game','Trophies')+`
+ <section class="hero" style="background:var(--lavk);color:#fff;align-items:center;text-align:center"><span class="medal" style="width:84px;height:84px;border-radius:42px;background:var(--yel);color:#3D2B00;font-size:20px">LV ${l+1}</span><h1 style="margin:0;font-size:30px">${esc(LEVELS[l])}</h1><span>${g.xp||0} points · next level at ${(l+1)*150}</span></section>
+ <div class="grid3"><div class="card" style="text-align:center"><div class="num" style="font-size:28px;font-weight:800">${g.streak||0}</div><span class="small">day streak</span></div><div class="card" style="text-align:center"><div class="num" style="font-size:28px;font-weight:800">${g.best||0}</div><span class="small">best streak</span></div><div class="card" style="text-align:center"><div class="num" style="font-size:28px;font-weight:800">${g.days||0}</div><span class="small">days checked in</span></div></div>
+ <h2>Badges</h2><div class="badges">${BADGES.map(([k,n,d],i)=>`<div class="badge ${g.badges?.[k]?'':'off'}"><span class="medal" style="background:${cv(['peach','yel','green','teal','blue','lav','pink','sand','green'][i],1)};color:${cv(['peach','yel','green','teal','blue','lav','pink','sand','green'][i],2)}">${esc(n.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</span>${esc(n)}<span class="small" style="font-weight:600">${esc(d)}</span></div>`).join('')}</div>
+ <section class="card"><b>How to earn points</b><div class="small" style="margin-top:6px;font-weight:600">Log a spend +10 · check balances +15 · payday split +50 · let go of a want +25 · boost a goal +20 · pay The Lott +15 · any check-in day +5</div></section>`};
+V.shame=()=>{const mo=Object.entries((S.shame||SHAME_EMPTY).months),mx=Math.max(...mo.map(m=>m[1]));const g=(S.shame||SHAME_EMPTY).groups.filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2]),gm=g[0][2];const mc=(S.shame||SHAME_EMPTY).groups.find(x=>x[0]==="McDonald's");const top=(S.shame||SHAME_EMPTY).mcloc[0];const uk=S.goals.find(x=>x.id===S.fills.bigGoal);
+ const live=S.tx.filter(t=>t.d>='2026-12-20'&&ffOf(t.where));const liveT=live.reduce((a,t)=>a+t.amt,0);const MN=['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ return top_('Fast food since 1 July','For shame')+`
+ <section class="hero" style="background:#B3261E;color:#fff"><span class="small" style="color:inherit;opacity:.9">1 July to 19 December</span><span class="num big" style="font-size:56px">${m2((S.shame||SHAME_EMPTY).total)}</span><span>${(S.shame||SHAME_EMPTY).count} trips to the drive-through or the delivery app. That's <b>${((S.shame||SHAME_EMPTY).total/S.hourly).toFixed(0)} hours of work</b>${uk?`, or ${Math.round((S.shame||SHAME_EMPTY).total/uk.target*100)}% of your ${esc(uk.name)}`:''}.</span></section>
+ <section class="card" style="background:var(--yelt);display:flex;flex-direction:column;gap:8px"><b style="color:var(--yelk);font-size:18px">The Golden Arches report</b>
+ <div class="grid2"><div><div class="num" style="font-size:32px;font-weight:800;color:var(--yelk)">${m2(mc[2])}</div><span class="small" style="color:var(--yelk)">at McDonald's</span></div><div><div class="num" style="font-size:32px;font-weight:800;color:var(--yelk)">${mc[1]} visits</div><span class="small" style="color:var(--yelk)">about 2 a week</span></div></div>
+ <span style="color:var(--yelk);font-weight:600">Average order ${m2((S.shame||SHAME_EMPTY).mcavg)}. Biggest ${m2((S.shame||SHAME_EMPTY).mcmax)}. Your favourite is <b>${esc(top[0])}</b>: ${top[1]} visits, ${m2(top[2])}. They probably know your order by now.</span></section>
+ <h2>Who got your money</h2><section class="card list">${g.map(([n,c,a])=>`<div><div class="between"><b>${esc(n)}</b><b>${m2(a)}</b></div><div class="bar"><i style="width:${a/gm*100}%;background:${n==="McDonald's"?'#E5B83B':'#E07F5F'}"></i></div><span class="small">${c} time${c>1?'s':''}</span></div>`).join('')}</section>
+ <h2>Month by month</h2><section class="card list">${mo.map(([m,a])=>`<div class="row"><b style="width:36px">${MN[m]}</b><div class="bar" style="flex:1;height:14px"><i style="width:${a/mx*100}%;background:#E07F5F"></i></div><b style="width:72px;text-align:right">${money(a,0)}</b></div>`).join('')}</section>
+ <h2>McDonald's by location</h2><section class="card" style="padding:4px 18px">${(S.shame||SHAME_EMPTY).mcloc.map(([l,c,a])=>`<div class="li"><span><b>${esc(l)}</b><div class="small">${c} visit${c>1?'s':''}</div></span><b>${m2(a)}</b></div>`).join('')}</section>
+ <section class="card" style="background:var(--greent)"><b style="color:var(--greenk)">The redemption arc</b><div style="color:var(--greenk);font-weight:600;margin-top:4px">Halve the Maccas runs and about ${money(mc[2]/2/5.6,0)} a month could go to London instead. That's a lot of English cuppas.</div></section>
+ <section class="card"><b>Since 20 December (logged in the app)</b><div class="num" style="font-size:28px;font-weight:800;margin-top:4px">${m2(liveT)}</div><span class="small">${live.length?live.length+' fast food spends logged. Put the shop name in "Where?" and it lands here.':'Nothing yet. Put the shop name in "Where?" when you log, and it lands here. No hiding.'}</span></section>`};
+let billsOff=0;
+V.bills=()=>{const per=S.pay.every;const periods=[0,1,2].map(i=>{const st=addDays(S.pay.next,per*i);const en=addDays(st,per);const list=occ(st,en);return {i,st,en,list,tot:list.reduce((a,b)=>a+b.amt,0)}});
+ const P=periods[billsOff];const t=todayStr();const byDay={};P.list.forEach(b=>(byDay[b.next]=byDay[b.next]||[]).push(b));const mx=Math.max(1,...Object.values(byDay).map(l=>l.reduce((a,b)=>a+b.amt,0)));
+ const label=i=>i===0?'Coming pay':i===1?'Next pay':'The one after';
+ const days=[...Array(per)].map((_,i)=>addDays(P.st,i));
+ return top('What comes out each pay','Bills')+`
+ <div class="grid3">${periods.map(p=>`<button class="tile" data-act="billper" data-i="${p.i}" aria-pressed="${p.i===billsOff}" style="background:${p.i===billsOff?'var(--plum)':'var(--card)'};color:${p.i===billsOff?'var(--onplum)':'var(--ink)'}"><span class="small" style="color:inherit;opacity:.85">${label(p.i)}</span><span class="num" style="font-size:22px;font-weight:800">${money(p.tot,0)}</span><span class="small" style="color:inherit;opacity:.85">${esc(nice(p.st))}</span></button>`).join('')}</div>
+ <section class="card" style="display:flex;flex-direction:column;gap:10px"><div class="between"><b>${esc(nice(P.st))} to ${esc(nice(addDays(P.en,-1)))}</b><span class="small">${P.list.length} bills · ${m2(P.tot)}</span></div>
+ <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px">${days.slice(0,7).map(d=>`<span class="small" style="text-align:center">${esc(pd(d).toLocaleDateString('en-AU',{weekday:'short'}))}</span>`).join('')}
+ ${days.map(d=>{const l=byDay[d]||[],sum=l.reduce((a,b)=>a+b.amt,0),pay=d===P.st;const heat=sum?0.18+0.6*sum/mx:0;return `<button class="tap" data-act="billday" data-d="${d}" style="min-height:72px;border-radius:12px;padding:5px;display:flex;flex-direction:column;gap:3px;align-items:stretch;background:${pay?'var(--greent)':sum?`rgba(242,164,139,${heat.toFixed(2)})`:'var(--soft)'};${d===t?'outline:3px solid var(--ink);outline-offset:-3px;':''}"><b style="font-size:13px">${pd(d).getDate()}</b>${pay?'<span class="pill" style="background:var(--green);color:#fff;padding:2px 4px;font-size:10px">PAY</span>':''}${sum?`<span style="font-size:11px;font-weight:800;line-height:1.1">${money(sum,0)}</span><span style="display:flex;gap:2px;flex-wrap:wrap">${l.map(()=>'<i style="width:6px;height:6px;border-radius:3px;background:#7E2F1A"></i>').join('')}</span>`:''}</button>`}).join('')}</div>
+ <span class="small">Darker days have more going out. Tap a day to see what's due.</span></section>
+ <section class="card" style="padding:4px 18px" id="billdaylist">${P.list.map(b=>`<button class="tap li" data-act="editbill" data-id="${b.id}" style="background:none"><span><b>${esc(b.name)}</b><div class="small">${esc(nice(b.next))}</div></span><b>${m2(b.amt)}</b></button>`).join('')||'<p class="empty">No bills this pay. Enjoy it!</p>'}</section>
+ <div class="between"><h2>All bills</h2><span class="small">${S.bills.length} set up</span></div>
+ <section class="card" style="padding:4px 18px">${S.bills.slice().sort((a,b)=>a.next<b.next?-1:1).map(b=>`<button class="tap li" data-act="editbill" data-id="${b.id}" style="background:none"><span><b>${esc(b.name)}</b><div class="small">next ${esc(nice(b.next))} · ${b.freq==='once'?'once':'every '+b.freq}</div></span><b>${m2(b.amt)}</b></button>`).join('')}</section><button class="btn ghost" data-act="editbill" data-id="">+ Bill</button>`};
+
+/* ---------- money back & found money ---------- */
+const heldLeft=()=>owedOpen().filter(o=>o.cash===false).reduce((a,o)=>a+num(o.amt-(o.got||0)),0);
+const owedOpen=()=>S.back.owed.filter(o=>num(o.amt-(o.got||0))>0.004);
+const owedLeft=()=>owedOpen().filter(o=>o.cash!==false).reduce((a,o)=>a+num(o.amt-(o.got||0)),0);
+const backPeople=()=>{const m={};owedOpen().filter(o=>o.cash!==false).forEach(o=>{m[o.who]=(m[o.who]||0)+num(o.amt-(o.got||0))});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+const WHO=['James','Mum','Dad','Richard','Flare'],FOUND=['Marketplace','Refund','Cashback','Gift'];
+const destPick=(id,sel)=>`<div class="fld"><label for="${id}">Where should it go?</label><select id="${id}"><option value="everyday">Everyday (spare money)</option><optgroup label="Envelopes">${S.envelopes.map(e=>`<option value="env:${e.id}" ${sel==='env:'+e.id?'selected':''}>${esc(e.name)}</option>`).join('')}</optgroup><optgroup label="Little Spend">${S.little.map(e=>`<option value="lit:${e.id}">${esc(e.name)}</option>`).join('')}</optgroup><optgroup label="Goals">${S.goals.map(g=>`<option value="goal:${g.id}">${esc(g.name)}</option>`).join('')}</optgroup><option value="dt">Don't Touch savings</option></select></div>`;
+function sendTo(dest,a){S.accounts.everyday=num(S.accounts.everyday+a);const [k,id]=dest.split(':');
+ if(k==='env'){const e=S.envelopes.find(x=>x.id===id);if(e)e.bal=num((e.bal||0)+a);return 'It\'s in '+(e?e.name:'your envelope')+'.'}
+ if(k==='lit'){const e=S.little.find(x=>x.id===id);S.accounts.everyday=num(S.accounts.everyday-a);S.accounts.little=num(S.accounts.little+a);if(e)e.bal=num((e.bal||0)+a);return 'Move '+money(a)+' to Little Spend in your bank app.'}
+ if(k==='goal'){const g=S.goals.find(x=>x.id===id);S.accounts.everyday=num(S.accounts.everyday-a);S.accounts.big=num(S.accounts.big+a);if(g)g.saved=num(g.saved+a);return 'Move '+money(a)+' to Big Spend in your bank app.'}
+ if(k==='dt'){S.accounts.everyday=num(S.accounts.everyday-a);S.accounts.donttouch=num(S.accounts.donttouch+a);return 'Move '+money(a)+' to Don\'t Touch in your bank app.'}
+ return 'It\'s in Everyday.'}
+const destName=d=>{const [k,id]=(d||'everyday').split(':');return k==='env'?(S.envelopes.find(x=>x.id===id)||{}).name||'Envelope':k==='lit'?(S.little.find(x=>x.id===id)||{}).name||'Little Spend':k==='goal'?(S.goals.find(x=>x.id===id)||{}).name||'Goal':k==='dt'?"Don't Touch":'Everyday'};
+V.back=()=>{const o=owedLeft(),ppl=backPeople(),yr=String(new Date().getFullYear()),fy=S.back.found.filter(f=>(f.date||'').startsWith(yr)).reduce((a,f)=>a+f.amt,0),done=S.back.owed.filter(x=>num(x.amt-(x.got||0))<=0.004).slice(-5).reverse();
+ return top('Reimbursements and found money','Money back')+`
+ <section class="card" style="background:var(--greent);color:var(--greenk);display:flex;flex-direction:column;gap:8px"><b>Owed to you</b><span class="num" style="font-size:44px;font-weight:800">${money(o)}</span>
+ ${ppl.length?`<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px">${ppl.map((x,i)=>`<i style="flex:${x[1]};background:${['var(--green)','var(--blue)','var(--peach)','var(--yel)','var(--pink)'][i%5]}"></i>`).join('')}</div><div class="small" style="color:inherit">${ppl.map(x=>esc(x[0])+' '+money(x[1])).join(' · ')}</div>`:'<span class="small" style="color:inherit">Nobody owes you anything right now. Nice and tidy.</span>'}</section>
+ ${heldLeft()>0?`<section class="card between" style="background:var(--bluet);color:var(--bluek)"><span style="min-width:0"><b>Owed back to your accounts</b><div class="small" style="color:inherit">Not cash for you. It goes back where it belongs, like your Flare lease account.</div></span><b class="num" style="font-size:22px;flex-shrink:0;padding-left:12px">${money(heldLeft())}</b></section>`:''}
+ <div class="btns"><button class="btn" data-act="addowed">+ Someone owes me</button><button class="btn peach" data-act="addfound">+ Found money</button></div>
+ <h2>Waiting on</h2>
+ <div class="list">${owedOpen().sort((a,b)=>a.date<b.date?-1:1).map(x=>{const l=num(x.amt-(x.got||0));return `<div class="card row"><button class="tap" data-act="editowed" data-id="${x.id}" style="flex:1;background:none"><b>${esc(x.who)}</b> <span class="small">· ${esc(x.what)}</span><div class="small">${esc(nice(x.date))}${x.got?' · '+money(x.got)+' sorted so far':''}${x.cash===false?' · <b style="color:var(--bluek)">goes back to '+esc(x.who)+' account, not your bank</b>':''}</div></button><b class="num">${money(l)}</b><button class="btn soft" style="min-height:44px" data-act="gotback" data-id="${x.id}">${x.cash===false?'Sorted':'Got it'}</button></div>`}).join('')||'<p class="empty">All squared up.</p>'}</div>
+ <div class="between"><h2>Found money</h2><span class="small">${money(fy)} this year</span></div>
+ <div class="card" style="padding:4px 18px">${S.back.found.slice(-8).reverse().map(f=>`<button class="li tap" data-act="editfound" data-id="${f.id}" style="background:none;width:100%"><span><b>${esc(f.what)}</b> <span class="small">· ${esc(nice(f.date))} → ${esc(destName(f.to))}</span></span><b style="color:var(--greenk)">+${money(f.amt)}</b></button>`).join('')||'<p class="empty">Sold something on Marketplace? Got a refund? Log it here and give it a job.</p>'}</div>
+ ${done.length?`<h2>Paid back</h2><div class="card" style="padding:4px 18px">${done.map(x=>`<div class="li"><span><b>${esc(x.who)}</b> <span class="small">· ${esc(x.what)}</span></span><b style="color:var(--greenk)">✓ ${money(x.amt)}</b></div>`).join('')}</div>`:''}`};
+const chipsFor=(list,target)=>`<div class="chips">${list.map(w=>`<button type="button" class="chip" data-fill="${target}" data-val="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+V.more=()=>top('Everything else','More')+`<div class="list">${[['payday','Payday split','Give every dollar a job'],['little','Little Spend','Eating out, treats, fun'],['bills','Bills','What comes out and when'],['back','Money back','Who owes you, plus found money'],['tight','Tight pay planner',esc(S.tight.title)],['lotto','Lotto syndicate','Tick off who has paid'],['want','I want…','Pause before buying'],['lookback','Look back','This month and your wins'],['rough','Rough day','One calm number'],['shame','For shame','Fast food since July, McDonald\'s included'],['trophies','Trophies','Your level, streak and badges'],['settings','Settings','Pay, name, backup']].filter(([g])=>!(g==='shame'&&!(S.annie&&S.shame))&&!(g==='lotto'&&!S.lotto.players.length)).map(([g,t,s])=>`<button class="card tap" data-go="${g}"><b>${t}</b><div class="small">${s}</div></button>`).join('')}</div>`;
+
+V.settings=()=>top('Make it yours','Settings')+`<form id="setForm" class="list">
+ <div class="fld"><label for="s-name">Your name</label><input id="s-name" value="${esc(S.name)}"></div>
+ <div class="grid2"><div class="fld"><label for="s-pay">Usual pay (into Everyday)</label><input id="s-pay" inputmode="decimal" value="${esc(S.pay.usual)}"></div><div class="fld"><label for="s-next">Next payday</label><input id="s-next" type="date" value="${esc(S.pay.next)}"></div></div>
+ <div class="grid2"><div class="fld"><label for="s-hr">Take-home pay per hour</label><input id="s-hr" inputmode="decimal" value="${esc(S.hourly)}"></div><div class="fld"><label for="s-dt">To Don't Touch each payday</label><input id="s-dt" inputmode="decimal" value="${esc(S.fills.donttouch)}"></div></div>
+ <div class="grid2"><div class="fld"><label for="s-big">To Big Spend each payday</label><input id="s-big" inputmode="decimal" value="${esc(S.fills.big)}"></div><div class="fld"><label for="s-goal">Big Spend goes to</label><select id="s-goal">${S.goals.map(g=>`<option value="${esc(g.id)}" ${g.id===S.fills.bigGoal?'selected':''}>${esc(g.name)}</option>`).join('')}</select></div></div>
+ <button class="btn">Save settings</button></form>
+ <h2>Sync between phone and computer</h2>
+ ${!sb?'<section class="card"><b>Sync isn\'t set up yet</b><div class="small">Your money is saved on this device only. Once the sync settings are added to the app, you can sign in here.</div></section>':sbUser?`<section class="card list"><b>Syncing as ${esc(sbUser.email||'you')}</b><span class="small">${esc(syncNote||'Up to date')}</span><div class="btns">${localStorage.getItem('am-passkey')?'<span class="small">Face ID sign-in is on ✓</span>':'<button class="btn" data-act="addpasskey">Set up Face ID sign-in</button>'}<button class="btn soft" data-act="syncnow">Sync now</button><button class="btn ghost" data-act="signout">Sign out</button></div></section>`:`<section class="card list"><b>Sign in</b><button class="btn" data-act="passkeyin" type="button">Sign in with Face ID</button><span class="small">First time on this device? Use the email code below, then set up Face ID.</span></section><form id="signForm" class="card list"><b>Or sign in with an email code</b><span class="small">Use the same email on your phone and computer. We'll email you a sign-in link. No password.</span><div class="fld"><label for="sg-email">Email</label><input id="sg-email" type="email" autocomplete="email" inputmode="email"></div><button class="btn">Email me a sign-in link</button></form><form id="codeForm" class="card list" hidden><b>Check your email</b><span class="small">On a computer, just click the link. On your phone, press and hold the link in the email, tap Copy Link, then paste it here.</span><div class="fld"><label for="sg-code">Paste the link (or code) from your email</label><input id="sg-code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false"></div><button class="btn">Sign in</button></form>`}
+ <h2>Backup</h2><div class="btns"><button class="btn soft" data-act="copybackup">Copy backup</button><button class="btn soft" data-act="restore">Restore from backup</button></div>
+ <span class="small">Backups are a copy of everything. Keep one somewhere safe now and then.</span>`;
+
+/* ---------- render & routing ---------- */
+let view='today';
+function render(){if(!S)return;try{document.title=S.annie?"Annie's money app":(S.name?S.name+"'s money":'My money')}catch(e){}const v=V[view]||V.today;$('#app').innerHTML=v();document.querySelectorAll('nav.tabs [data-go]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.go===view||(b.dataset.go==='more'&&['back','bills','tight','lotto','want','lookback','rough','settings','payday','little','trophies','shame'].includes(view))));if(b2(view))b2(view)()}
+const b2=v=>({payday:payLeft}[v]);
+function go(v){view=V[v]?v:'today';try{history.replaceState(null,'','#'+(view==='today'?'':view))}catch(e){location.hash=view}render();window.scrollTo(0,0)}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==view&&V[h])go(h)});
+function payLeft(){const el=$('#payleft');if(!el)return;const amt=num($('#payamt').value),bt=billsThisFortnight().reduce((a,b)=>a+b.amt,0);let out=0;document.querySelectorAll('#app input[data-row]').forEach(i=>out+=num(i.value));const left=Math.round((amt-bt-out)*100)/100;el.innerHTML=`<div class="between"><b>${left>0.004?'Left to give a job':left<-0.004?'Over by':'Every dollar has a job!'}</b><span class="num" style="font-size:28px;font-weight:800;color:${left<-0.004?'var(--peachk)':'var(--greenk)'}">${m2(Math.abs(left))}</span></div><span class="small">${m2(amt)} pay − ${m2(bt)} bills − ${m2(out)} in envelopes${left<-0.004?'. Trim an envelope, like Hobby money.':''}</span>`;el.style.borderColor=left<-0.004?'var(--peach)':'var(--green)'}
+
+/* ---------- sheets ---------- */
+const sheet=$('#sheet');
+function open(title,body,onSave,extra){sheet.innerHTML=`<form class="sh" method="dialog"><span class="grab"></span><div class="between"><h2>${title}</h2><button type="button" class="btn soft" style="min-height:44px" data-close>Cancel</button></div>${body}<button class="btn">Save</button>${extra||''}</form>`;sheet.showModal();const f=sheet.querySelector('form');f.onsubmit=e=>{e.preventDefault();const r=onSave(f);if(r!==false){sheet.close();commit(typeof r==='string'?r:'Saved')}};sheet.querySelector('[data-close]').onclick=()=>sheet.close();sheet.querySelectorAll('.chip[data-col]').forEach(c=>c.onclick=()=>{sheet.querySelectorAll('.chip[data-col]').forEach(x=>x.setAttribute('aria-pressed','false'));c.setAttribute('aria-pressed','true')});const del=sheet.querySelector('[data-del]');if(del&&extra)del.onclick=()=>{if(del.dataset.sure){sheet.close();del.fn&&del.fn();commit('Deleted')}else{del.dataset.sure=1;del.textContent='Tap again to delete'}};return f}
+const F=(id,label,val,type)=>`<div class="fld"><label for="${id}">${label}</label><input id="${id}" ${type==='date'?'type="date"':type==='text'?'':'inputmode="decimal"'} value="${esc(val??'')}"></div>`;
+const colorPick=c=>`<div class="fld"><span class="lab">Colour</span><div class="chips">${Object.keys(COLORS).map(k=>`<button type="button" class="chip" data-col="${k}" aria-label="${k}" aria-pressed="${k===c}" style="width:44px;padding:0;background:${cv(k,0)}"></button>`).join('')}</div></div>`;
+const pickedColor=f=>f.querySelector('.chip[data-col][aria-pressed=true]')?.dataset.col||'blue';
+const v=(f,id)=>f.querySelector('#'+id).value;
+
+const ACT={};
+ACT.log=()=>{const opts=[...S.little.map(e=>({k:'L:'+e.id,n:e.name,c:e.color})),{k:'G',n:'Groceries',c:'green'},...S.envelopes.map(e=>({k:'E:'+e.id,n:e.name,c:e.color})),{k:'O',n:'Other (Everyday)',c:'sand'}];
+ const f=open('Log a spend',F('l-amt','How much?','')+F('l-where','Where? (optional)','','text')+`<div class="fld"><span class="lab">Which envelope?</span><div class="chips">${opts.map((o,i)=>`<button type="button" class="chip" data-pick="${o.k}" aria-pressed="${i===0}" style="background:${cv(o.c,1)}">${esc(o.n)}</button>`).join('')}</div></div>`,f=>{const a=num(v(f,'l-amt'));if(!a){toast('Add an amount');return false}const k=f.querySelector('[data-pick][aria-pressed=true]').dataset.pick;let cat='Other';
+  if(k.startsWith('L:')){const e=S.little.find(x=>x.id===k.slice(2));e.bal=num(e.bal-a);S.accounts.little=num(S.accounts.little-a);cat=e.name}
+  else if(k==='G'){S.groceries.left=num(S.groceries.left-a);S.accounts.everyday=num(S.accounts.everyday-a);cat='Groceries'}
+  else if(k.startsWith('E:')){const e=S.envelopes.find(x=>x.id===k.slice(2));e.bal=num(e.bal-a);S.accounts.everyday=num(S.accounts.everyday-a);cat=e.name}
+  else{S.accounts.everyday=num(S.accounts.everyday-a);cat='Other'}
+  S.tx.push({id:uid(),d:todayStr(),amt:a,cat,where:v(f,'l-where').slice(0,60)});award(10,S.tx.length===1||!S.game.badges.first?'first':null);const env=[...S.little,...S.envelopes].find(x=>x.name===cat);const ff=ffOf(v(f,'l-where'));const yarn=/yarn|wool|spotlight|knit|merino|alpaca|skein|lincraft|purl|stitch|fabric|kaisercraft|craft/i.test(v(f,'l-where'))||cat==='Hobby money';if(yarn)return pick(['Yarn acquired. It is not a stash, it is a collection.','Stash level up. SABLE status: getting closer.','Logged. That skein is going to be SO happy in a jumper.','Fibre purchase recorded. The yarn fairies approve.']);return ff==="McDonald's"?pick(['Maccas again? The Golden Arches thank you for your service.','Logged. Ronald says hi.','For shame! It is in the For shame tab now.']):ff?pick(['Logged under For shame. No judgement. Okay, a little.','Tracked. Your acai bowl is quietly jealous.']):(env&&env.bal<0)||(cat==='Groceries'&&S.groceries.left<0)?pick(Q.red):pick(Q.log)});
+ f.querySelectorAll('[data-pick]').forEach(c=>c.onclick=()=>{f.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed','false'));c.setAttribute('aria-pressed','true')});setTimeout(()=>f.querySelector('#l-amt').focus(),50)};
+ACT.balances=()=>open('Check balances','<span class="small">Type what your bank app says now.</span>'+F('b-ev','Everyday',S.accounts.everyday)+F('b-li','Little Spend',S.accounts.little)+F('b-bi','Big Spend',S.accounts.big)+F('b-dt',"Don't Touch",S.accounts.donttouch),f=>{const li=num(v(f,'b-li'));const diff=li-littleLeft();if(Math.abs(diff)>0.004&&S.little.length){const e=S.little.slice().sort((a,b)=>b.bal-a.bal)[0];e.bal=num(e.bal+diff)}S.accounts={everyday:num(v(f,'b-ev')),little:li,big:num(v(f,'b-bi')),donttouch:num(v(f,'b-dt'))};award(15,'balances');return pick(Q.balances)});
+ACT.editacct=el=>{const k=el.dataset.k,names={everyday:'Everyday',little:'Little Spend',big:'Big Spend',donttouch:"Don't Touch"};open(names[k],F('a-bal','Balance now',S.accounts[k]),f=>{S.accounts[k]=num(v(f,'a-bal'))})};
+ACT.editgroc=()=>open('Groceries',F('g-fill','Each payday',S.groceries.fill)+F('g-left','Left now',S.groceries.left),f=>{S.groceries.fill=num(v(f,'g-fill'));S.groceries.left=num(v(f,'g-left'))});
+ACT.editenv=el=>{const id=el.dataset.id;const e=S.envelopes.find(x=>x.id===id)||{id:uid(),name:'',fill:0,bal:0,color:'blue',borrow:false};const isNew=!S.envelopes.includes(e);
+ const f=open(isNew?'New envelope':'Edit envelope',F('e-name','Name',e.name,'text')+colorPick(e.color)+`<div class="grid2">${F('e-fill','Each payday',e.fill)}${F('e-bal','In it now',e.bal)}</div>`+F('e-target','Saving towards (optional amount)',e.target||'')+`<label class="chk"><span>OK to borrow from on tight weeks<div class="small">Tight pay plans only borrow from these</div></span><input type="checkbox" id="e-borrow" ${e.borrow?'checked':''}></label>`,f=>{e.name=v(f,'e-name').trim()||'Envelope';e.fill=num(v(f,'e-fill'));e.bal=num(v(f,'e-bal'));e.target=num(v(f,'e-target'))||0;e.color=pickedColor(f);e.borrow=f.querySelector('#e-borrow').checked;if(isNew)S.envelopes.push(e)},isNew?'':'<button type="button" class="danger" data-del>Delete this envelope</button>');
+ const d=f.querySelector('[data-del]');if(d)d.fn=()=>{S.accounts.everyday=S.accounts.everyday;S.envelopes=S.envelopes.filter(x=>x!==e)}};
+ACT.editlittle=el=>{const id=el.dataset.id;const e=S.little.find(x=>x.id===id)||{id:uid(),name:'',what:'',fill:0,bal:0,color:'peach'};const isNew=!S.little.includes(e);
+ const f=open(isNew?'New Little Spend envelope':'Edit envelope',F('x-name','Name',e.name,'text')+F('x-what','What it covers',e.what,'text')+colorPick(e.color)+`<div class="grid2">${F('x-fill','Each payday',e.fill)}${F('x-bal','Left now',e.bal)}</div>`,f=>{const nb=num(v(f,'x-bal'));S.accounts.little=num(S.accounts.little+(nb-e.bal));e.name=v(f,'x-name').trim()||'Envelope';e.what=v(f,'x-what');e.fill=num(v(f,'x-fill'));e.bal=nb;e.color=pickedColor(f);if(isNew)S.little.push(e)},isNew?'':'<button type="button" class="danger" data-del>Delete this envelope</button>');
+ const d=f.querySelector('[data-del]');if(d)d.fn=()=>{S.little=S.little.filter(x=>x!==e)}};
+ACT.move=el=>{const scope=el.dataset.scope;const list=scope==='little'?S.little:[{id:'G',name:'Groceries'},...S.envelopes];const o=list.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+ open('Move money',`<div class="fld"><label for="m-from">From</label><select id="m-from">${o}</select></div><div class="fld"><label for="m-to">To</label><select id="m-to">${o}</select></div>`+F('m-amt','How much?',''),f=>{const a=num(v(f,'m-amt')),fr=v(f,'m-from'),to=v(f,'m-to');if(!a||fr===to){toast('Pick two different envelopes and an amount');return false}const get=id=>id==='G'?null:list.find(e=>e.id===id);const adj=(id,d)=>{if(id==='G')S.groceries.left=num(S.groceries.left+d);else{const e=get(id);e.bal=num(e.bal+d)}};adj(fr,-a);adj(to,a);return 'Moved '+m2(a)})};
+ACT.editgoal=el=>{const id=el.dataset.id;const g=S.goals.find(x=>x.id===id)||{id:uid(),name:'',target:1000,saved:0,by:addDays(todayStr(),365),color:'green'};const isNew=!S.goals.includes(g);
+ const f=open(isNew?'New goal':'Edit goal',F('o-name','Name',g.name,'text')+colorPick(g.color)+`<div class="grid2">${F('o-target','Target',g.target)}${F('o-saved','Saved so far',g.saved)}</div>`+F('o-by','By when','' +g.by,'date')+F('o-note','Note (optional)',g.note||'','text'),f=>{g.name=v(f,'o-name').trim()||'Goal';g.target=num(v(f,'o-target'));g.saved=num(v(f,'o-saved'));g.by=v(f,'o-by')||g.by;g.note=v(f,'o-note');g.color=pickedColor(f);if(isNew)S.goals.push(g)},isNew?'':'<button type="button" class="danger" data-del>Delete this goal</button>');
+ const d=f.querySelector('[data-del]');if(d)d.fn=()=>{S.goals=S.goals.filter(x=>x!==g);if(S.fills.bigGoal===g.id)S.fills.bigGoal=S.goals[0]?.id||''}};
+ACT.boost=el=>{const g=S.goals.find(x=>x.id===el.dataset.id);open('Boost '+esc(g.name),F('bo-amt','How much?','')+`<label class="chk"><span>It came out of Everyday<div class="small">Untick if it came from elsewhere, like a tax refund straight into Big Spend</div></span><input type="checkbox" id="bo-ev" checked></label>`,f=>{const a=num(v(f,'bo-amt'));if(!a)return false;g.saved=num(g.saved+a);S.accounts.big=num(S.accounts.big+a);if(f.querySelector('#bo-ev').checked)S.accounts.everyday=num(S.accounts.everyday-a);award(20,g.saved>=g.target?'bloom':'boost');return pick(Q.boost)})};
+ACT.payusual=()=>{payRows().forEach(r=>{const i=document.getElementById('pr-'+r.k);if(i)i.value=r.a});payLeft()};
+ACT.payzero=()=>{document.querySelectorAll('#app input[data-row]').forEach(i=>i.value=0);payLeft()};
+ACT.prskip=el=>{const i=document.getElementById('pr-'+el.dataset.k);if(i){i.value=0;payLeft()}};
+ACT.dopay=()=>{const amt=num($('#payamt').value),rem=$('#payremember')?.checked;const val={};document.querySelectorAll('#app input[data-row]').forEach(i=>val[i.dataset.row]=num(i.value));
+ S.accounts.everyday=num(S.accounts.everyday+amt);
+ if('groc' in val){S.groceries.left=val.groc;if(rem)S.groceries.fill=val.groc}
+ S.envelopes.forEach(e=>{const a=val['env:'+e.id]||0;e.bal=num(e.bal+a);if(rem)e.fill=val['env:'+e.id]??e.fill});
+ let lt=0;S.little.forEach(e=>{const a=val['lit:'+e.id]||0;e.bal=num(e.bal+a);lt+=a;if(rem)e.fill=val['lit:'+e.id]??e.fill});S.accounts.little=num(S.accounts.little+lt);S.accounts.everyday=num(S.accounts.everyday-lt);
+ const dt=val.dt||0;S.accounts.donttouch=num(S.accounts.donttouch+dt);S.accounts.everyday=num(S.accounts.everyday-dt);
+ const bg=val.big||0;const g=S.goals.find(x=>x.id===S.fills.bigGoal);if(g)g.saved=num(g.saved+bg);S.accounts.big=num(S.accounts.big+bg);S.accounts.everyday=num(S.accounts.everyday-bg);
+ if(rem){S.fills.donttouch=dt;S.fills.big=bg;S.pay.usual=amt}
+ S.pay.next=addDays(S.pay.next,S.pay.every);S.tight.pays=S.tight.pays.filter(p=>p.d>=todayStr());view='today';award(50,S.envelopes.some(e=>e.target&&e.bal>=e.target)?'full':'payday');if(!S.game.badges.payday){S.game.badges.payday=todayStr()}confetti();commit(pick(Q.payday))};
+ACT.wantbuy=el=>{const w=S.wants.find(x=>x.id===el.dataset.id);w.done='buy';commit('Enjoy it. Log the spend when you pay.')};
+ACT.wantkeep=el=>{const w=S.wants.find(x=>x.id===el.dataset.id);w.at=Date.now();commit('Another 48 hours to think')};
+ACT.wantgo=el=>{const w=S.wants.find(x=>x.id===el.dataset.id);w.done='go';award(25,'letgo');commit(pick(Q.letgo(money(w.price))))};
+ACT.addwin=()=>open('New win',F('w-big','The big number or words','','text')+F('w-text','What happened','','text'),f=>{S.wins.unshift({id:uid(),big:v(f,'w-big').slice(0,20)||'Win',text:v(f,'w-text').slice(0,80)})});
+ACT.editwin=el=>{const w=S.wins.find(x=>x.id===el.dataset.id);const f=open('Edit win',F('w-big','The big number or words',w.big,'text')+F('w-text','What happened',w.text,'text'),f=>{w.big=v(f,'w-big').slice(0,20);w.text=v(f,'w-text').slice(0,80)},'<button type="button" class="danger" data-del>Delete this win</button>');f.querySelector('[data-del]').fn=()=>{S.wins=S.wins.filter(x=>x!==w)}};
+ACT.addpayrow=()=>open('Add a pay',F('p-d','Pay date',S.pay.next,'date')+F('p-a','About how much',S.pay.usual),f=>{S.tight.pays.push({d:v(f,'p-d'),amt:num(v(f,'p-a'))});S.tight.pays.sort((a,b)=>a.d<b.d?-1:1)});
+ACT.editpayrow=el=>{const p=S.tight.pays[+el.dataset.i];const f=open('Edit pay',F('p-d','Pay date',p.d,'date')+F('p-a','About how much',p.amt),f=>{p.d=v(f,'p-d');p.amt=num(v(f,'p-a'))},'<button type="button" class="danger" data-del>Remove this pay</button>');f.querySelector('[data-del]').fn=()=>{S.tight.pays=S.tight.pays.filter(x=>x!==p)}};
+ACT.addstep=()=>open('Add a step',F('st-t','What you will do','','text')+F('st-a','How much it covers',''),f=>{S.tight.steps.push({id:uid(),t:v(f,'st-t')||'Step',amt:num(v(f,'st-a')),done:false})});
+ACT.editstep=el=>{const s=S.tight.steps.find(x=>x.id===el.dataset.id);const f=open('Edit step',F('st-t','What you will do',s.t,'text')+F('st-a','How much it covers',s.amt),f=>{s.t=v(f,'st-t');s.amt=num(v(f,'st-a'))},'<button type="button" class="danger" data-del>Delete this step</button>');f.querySelector('[data-del]').fn=()=>{S.tight.steps=S.tight.steps.filter(x=>x!==s)}};
+ACT.stepdone=el=>{const T=S.tight,s=T.steps.find(x=>x.id===el.dataset.id);s.done=el.checked;const gap=T.pays.reduce((a,p)=>a+Math.max(0,S.pay.usual-p.amt),0),cov=T.steps.filter(x=>x.done).reduce((a,x)=>a+(+x.amt||0),0);
+ if(s.done&&cov>=gap&&gap>0){commit('Gap covered! You absolute legend 🎉');try{confetti()}catch(e){}}else commit(s.done?money(s.amt)+' covered. '+(gap>cov?money(gap-cov)+' to go.':''):undefined)};
+ACT.lottotoggle=el=>{const L=S.lotto,id=el.dataset.id;const p=L.players.find(x=>x.id===id);if(L.round.paid[id]){delete L.round.paid[id];if(!p.self&&!p.cash)S.accounts.everyday=num(S.accounts.everyday-L.fee)}else{L.round.paid[id]=1;if(!p.self&&!p.cash)S.accounts.everyday=num(S.accounts.everyday+L.fee)}commit()};
+ACT.lottoplayer=el=>{const L=S.lotto;const p=L.players.find(x=>x.id===el.dataset.id)||{id:uid(),name:'',cash:false};const isNew=!L.players.includes(p);
+ const f=open(isNew?'New player':'Edit player',F('lp-name','Name',p.name,'text')+`<label class="chk"><span>Pays cash</span><input type="checkbox" id="lp-cash" ${p.cash?'checked':''}></label>`+F('lp-cr','Rounds paid ahead',L.credit[p.id]||0),f=>{p.name=v(f,'lp-name').trim()||'Player';p.cash=f.querySelector('#lp-cash').checked;L.credit[p.id]=Math.max(0,Math.round(num(v(f,'lp-cr'))));if(isNew)L.players.push(p)},isNew||p.self?'':'<button type="button" class="danger" data-del>Remove this player</button>');
+ const d=f.querySelector('[data-del]');if(d)d.fn=()=>{L.players=L.players.filter(x=>x!==p)}};
+ACT.lottopay=()=>{const L=S.lotto,n=L.players.length,paid=Object.keys(L.round.paid).length,amt=n*L.fee;
+ open('Pay The Lott',`<span>${paid} of ${n} have paid. This takes ${money(amt)} out of Everyday for the tickets and starts the next round.</span>`+F('lt-amt','Amount you paid The Lott',amt),f=>{const a=num(v(f,'lt-amt'));S.accounts.everyday=num(S.accounts.everyday-a+(L.players.filter(p=>!p.self&&!p.cash&&L.round.paid[p.id]).length*0));L.history.push({start:L.round.start,paid,n,amt:a});const next={start:addDays(L.round.start,14),paid:{}};L.players.forEach(p=>{if((L.credit[p.id]||0)>0){L.credit[p.id]--;next.paid[p.id]=1;if(!p.self&&!p.cash)S.accounts.everyday=num(S.accounts.everyday+L.fee)}});L.round=next;S.tx.push({id:uid(),d:todayStr(),amt:a,cat:'The Lott',where:'Syndicate'});award(15,'lotto');return pick(Q.lotto)})};
+ACT.lottobought=()=>{S.lotto.bought=lottoDue()||lottoDays()[0];award(5);commit(pick(["Ticket bought. Practising your winner's speech?",'Done! Now we wait for the universe.','Bought. If we win, I want a postcard from London.']))};
+ACT.billper=el=>{billsOff=+el.dataset.i;render()};
+ACT.billday=el=>{const d=el.dataset.d,per=S.pay.every;const st=addDays(S.pay.next,per*billsOff);const l=occ(st,addDays(st,per)).filter(b=>b.next===d);const box=$('#billdaylist');if(box)box.innerHTML=`<div class="li"><b>${esc(nice(d))}</b><button class="btn soft" style="min-height:40px" data-act="billper" data-i="${billsOff}">Show all</button></div>`+(l.map(b=>`<button class="tap li" data-act="editbill" data-id="${b.id}" style="background:none"><b>${esc(b.name)}</b><b>${m2(b.amt)}</b></button>`).join('')||'<p class="empty">Nothing due this day.</p>')};
+ACT.editbill=el=>{const b=S.bills.find(x=>x.id===el.dataset.id)||{id:uid(),name:'',amt:0,freq:'month',next:todayStr()};const isNew=!S.bills.includes(b);
+ const f=open(isNew?'New bill':'Edit bill',F('bl-name','Name',b.name,'text')+`<div class="grid2">${F('bl-amt','Amount',b.amt)}${F('bl-next','Next due',b.next,'date')}</div><div class="fld"><label for="bl-freq">How often</label><select id="bl-freq">${['week','fortnight','month','once'].map(q=>`<option ${q===b.freq?'selected':''}>${q}</option>`).join('')}</select></div>`,f=>{b.name=v(f,'bl-name').trim()||'Bill';b.amt=num(v(f,'bl-amt'));b.next=v(f,'bl-next')||b.next;b.freq=v(f,'bl-freq');if(isNew)S.bills.push(b)},isNew?'':'<button type="button" class="danger" data-del>Delete this bill</button>');
+ const d=f.querySelector('[data-del]');if(d)d.fn=()=>{S.bills=S.bills.filter(x=>x!==b)}};
+ACT.passkeyin=async()=>{try{const {data,error}=await sb.auth.signInWithPasskey();if(error)throw error;sbUser=data.user||data.session?.user;if(!sbUser){const r=await sb.auth.getUser();sbUser=r.data.user}try{localStorage.setItem('am-passkey','1')}catch(e){}ready=false;await pull(true);toast('Welcome back, '+(S.name||'legend')+'!')}catch(e){toast("Face ID didn't work. Use the email code instead.")}};
+ACT.addpasskey=async()=>{try{const {error}=await sb.auth.registerPasskey();if(error)throw error;try{localStorage.setItem('am-passkey','1')}catch(e){}render();toast('Face ID is set up. No more codes!')}catch(e){toast("Couldn't set up Face ID: "+(e.message||'try again'))}};
+ACT.addowed=()=>{const f=open('Someone owes me',F('ow-who','Who owes you?','','text')+chipsFor(WHO,'ow-who')+F('ow-what','What for?','','text')+F('ow-amt','How much?','')+F('ow-d','When did you pay?',todayStr(),'date')+`<label class="chk"><span>It comes back to my bank account<div class="small">Untick for money that goes back somewhere else, like your Flare lease account</div></span><input type="checkbox" id="ow-cash" ${true?'checked':''}></label>`,f=>{const a=num(v(f,'ow-amt')),w=v(f,'ow-who').trim();if(!a||!w){toast('Add who and how much');return false}S.back.owed.push({id:uid(),who:w.slice(0,40),what:(v(f,'ow-what').trim()||'Paid for something').slice(0,80),amt:a,got:0,date:v(f,'ow-d')||todayStr(),cash:f.querySelector('#ow-cash').checked});return 'Added. '+w+' owes you '+money(a)+'.'});fillChips(f)};
+ACT.editowed=el=>{const x=S.back.owed.find(o=>o.id===el.dataset.id);const f=open('Edit',F('ow-who','Who owes you?',x.who,'text')+F('ow-what','What for?',x.what,'text')+F('ow-amt','How much?',x.amt)+F('ow-got','Paid back so far',x.got||0)+F('ow-d','Date',x.date,'date')+`<label class="chk"><span>It comes back to my bank account<div class="small">Untick for money that goes back somewhere else, like your Flare lease account</div></span><input type="checkbox" id="ow-cash" ${x.cash!==false?'checked':''}></label>`,f=>{x.who=v(f,'ow-who').trim()||x.who;x.what=v(f,'ow-what').trim();x.amt=num(v(f,'ow-amt'));x.got=num(v(f,'ow-got'));x.date=v(f,'ow-d')||x.date;x.cash=f.querySelector('#ow-cash').checked},'<button type="button" class="danger" data-del>Delete this</button>');f.querySelector('[data-del]').fn=()=>{S.back.owed=S.back.owed.filter(o=>o!==x)}};
+ACT.gotback=el=>{const x=S.back.owed.find(o=>o.id===el.dataset.id),l=num(x.amt-(x.got||0));if(x.cash===false){open(esc(x.who)+' fixed it',F('gb-amt','How much did they put back?',l.toFixed(2))+'<p class="small">This only ticks it off. It doesn\'t add money to your envelopes, because it goes back into your '+esc(x.who)+' account, not your bank.</p>',f=>{const a=num(v(f,'gb-amt'));if(!a)return false;x.got=num((x.got||0)+a);award(15,'found');if(num(x.amt-x.got)<=0.004)try{confetti()}catch(e){}return 'Sorted! Chasing that down took real persistence. Proud of you.'});return}open(esc(x.who)+' paid you back',F('gb-amt','How much came in?',l.toFixed(2))+destPick('gb-to',x.what.match(/cam|school/i)?'env:'+((S.envelopes.find(e=>/cam/i.test(e.name))||{}).id):'')+'<p class="small">Paid part of it? Just change the amount and the rest stays on the list.</p>',f=>{const a=num(v(f,'gb-amt'));if(!a)return false;x.got=num((x.got||0)+a);const msg=sendTo(v(f,'gb-to'),a);award(15,'found');if(num(x.amt-x.got)<=0.004)try{confetti()}catch(e){}return pick(Q.back)+' '+msg})};
+ACT.addfound=()=>{const f=open('Found money',F('fd-what','Where did it come from?','','text')+chipsFor(FOUND,'fd-what')+F('fd-amt','How much?','')+destPick('fd-to')+F('fd-d','Date',todayStr(),'date'),f=>{const a=num(v(f,'fd-amt'));if(!a){toast('How much was it?');return false}const to=v(f,'fd-to');S.back.found.push({id:uid(),what:(v(f,'fd-what').trim()||'Found money').slice(0,60),amt:a,to,date:v(f,'fd-d')||todayStr()});const msg=sendTo(to,a);award(15,'found');return pick(Q.found)+' '+msg});fillChips(f)};
+ACT.editfound=el=>{const x=S.back.found.find(o=>o.id===el.dataset.id);const f=open('Edit found money',F('fd-what','Where did it come from?',x.what,'text')+F('fd-d','Date',x.date,'date')+`<p class="small">${money(x.amt)} went to ${esc(destName(x.to))}. To change the amount, delete this and log it again.</p>`,f=>{x.what=v(f,'fd-what').trim()||x.what;x.date=v(f,'fd-d')||x.date},'<button type="button" class="danger" data-del>Delete (takes the money back out)</button>');f.querySelector('[data-del]').fn=()=>{sendTo(x.to,-x.amt);S.back.found=S.back.found.filter(o=>o!==x)}};
+function fillChips(f){f.querySelectorAll('[data-fill]').forEach(c=>c.onclick=()=>{const i=f.querySelector('#'+c.dataset.fill);i.value=c.dataset.val;f.querySelectorAll('[data-fill="'+c.dataset.fill+'"]').forEach(x=>x.setAttribute('aria-pressed',x===c));const n=f.querySelector('input:not(#'+c.dataset.fill+')');n&&n.focus()})}
+ACT.syncnow=async()=>{await pull();await push();render();toast(syncNote||'Synced')};
+ACT.signout=async()=>{await sb.auth.signOut();sbUser=null;render();toast('Signed out. Your money stays on this device.')};
+ACT.copybackup=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Backup copied. Paste it somewhere safe.')}catch(e){open('Your backup','<textarea readonly style="width:100%;height:200px;border-radius:16px;padding:10px">'+esc(JSON.stringify(S))+'</textarea>',()=>{})}};
+ACT.restore=()=>open('Restore from backup','<div class="fld"><label for="rb">Paste your backup</label><textarea id="rb" style="width:100%;height:160px;border-radius:16px;border:2px solid var(--line);padding:10px;font:inherit"></textarea></div>',f=>{try{const o=JSON.parse(f.querySelector('#rb').value);if(!o||!o.accounts)throw 0;S=fix(o);return 'Restored'}catch(e){toast("That doesn't look like a backup");return false}});
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g&&!e.target.closest('dialog')){e.preventDefault();go(g.dataset.go);return}const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]&&!e.target.closest('dialog')){if(a.tagName!=='INPUT')e.preventDefault();ACT[a.dataset.act](a)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('#app input[data-row]'))payLeft();if(t.id==='tighton'){S.tight.on=t.checked;commit()}if(t.id==='lfee'){S.lotto.fee=num(t.value);commit()}if(t.matches('#app input[type=checkbox][data-amt]'))payLeft()});
+document.addEventListener('input',e=>{if(e.target.id==='payamt'||e.target.dataset?.row)payLeft()});
+let signEmail='';
+document.addEventListener('submit',async e=>{const f=e.target;
+ if(f.id==='signForm'){e.preventDefault();signEmail=$('#sg-email').value.trim();if(!signEmail)return;const {error}=await sb.auth.signInWithOtp({email:signEmail,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});if(error){toast('Could not send: '+error.message);return}$('#codeForm').hidden=false;toast('Link sent. Check your email.');$('#sg-code').focus();return}
+ if(f.id==='codeForm'){e.preventDefault();const raw=$('#sg-code').value.trim();let res;try{const u=new URL(raw);const th=u.searchParams.get('token')||u.searchParams.get('token_hash');res=th?await sb.auth.verifyOtp({token_hash:th,type:u.searchParams.get('type')||'magiclink'}):{error:{message:'no token'}}}catch(_){res=await sb.auth.verifyOtp({email:signEmail,token:raw.replace(/\s/g,''),type:'email'})}const {data,error}=res;if(error){toast("That link didn't work. Links expire after an hour, so ask for a new one.");return}sbUser=data.user;ready=false;await pull(true);toast('Signed in. Syncing is on!');return}
+if(f.id==='wantForm'){e.preventDefault();const n=$('#wname').value.trim(),p=num($('#wprice').value);if(!n||!p){toast('Add what it is and the price');return}S.wants.unshift({id:uid(),name:n.slice(0,60),price:p,at:Date.now()});commit('On hold for 48 hours')}if(f.id==='setForm'){e.preventDefault();S.name=$('#s-name').value.trim()||S.name;S.pay.usual=num($('#s-pay').value);S.pay.next=$('#s-next').value||S.pay.next;S.hourly=num($('#s-hr').value)||S.hourly;S.fills.donttouch=num($('#s-dt').value);S.fills.big=num($('#s-big').value);S.fills.bigGoal=$('#s-goal').value;commit('Settings saved')}});
+
+/* ---------- start ---------- */
+async function start(){const h=location.hash.slice(1);if(V[h])view=h;
+ if(!S)S=BLANK();fix(S);rollBills();render();
+ if(window.supabase&&SB_URL.startsWith('https://')&&!SB_KEY.startsWith('PASTE')){try{sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}});const {data}=await sb.auth.getSession();sbUser=data.session?.user||null;if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname);sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN'&&ses?.user&&!sbUser){sbUser=ses.user;ready=false;pull(true)}});if(sbUser){await pull(true)}else render();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull(true)});setInterval(()=>{if(document.visibilityState==='visible')pull(true)},60000)}catch(e){sb=null}}
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+start();
+}
+</script>
+</body>
+</html>
