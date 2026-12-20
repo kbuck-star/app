@@ -59,6 +59,52 @@ function emptyLike(v){return Array.isArray(v)?[]:(v&&typeof v==='object')?{}:(ty
 /* the kid-friendly copy: kid parts with content, everything else as empty shells */
 function kidCopy(d){const o={};for(const k in d)o[k]=KID_KEYS.includes(k)?d[k]:emptyLike(d[k]);return o}
 function onlyKid(d){const o={};for(const k of KID_KEYS)if(k in d)o[k]=d[k];return o}
+/* one child's own copy: only their things, nothing about the other kids, no care reasons or locations */
+function kidView(d,name){
+  const o=kidCopy(d),ch=(d.children||[]).find(c=>c.name===name)||{},cid=ch.id;
+  const mine=x=>!!x&&(x.person===name||(cid!=null&&x.child===cid)||x.child===name);
+  const pick=(x,ks)=>{const r={};ks.forEach(k=>{if(x&&k in x)r[k]=x[k]});return r};
+  const arr=k=>Array.isArray(d[k])?d[k]:[];
+  ['points','profileFocus','profilePriorities','profilePrefs','profileMoods','profileCountdowns','quests','rewards','habits','pickups','photos'].forEach(k=>{o[k]=arr(k).filter(mine)});
+  o.routines=arr('routines').filter(mine);
+  const rids=new Set(o.routines.map(x=>x.id));o.routineChecks=arr('routineChecks').filter(x=>rids.has(x.step));
+  const hids=new Set(o.habits.map(x=>x.id));o.habitTicks=arr('habitTicks').filter(x=>mine(x)||hids.has(x.habit)||hids.has(x.habitId));
+  o.memories=arr('memories').filter(x=>x.showOnProfile&&(x.people||[]).includes(name));
+  o.occasions=arr('occasions').map(x=>pick(x,['id','title','type','date','annual','annualAnchor','countdown','person','seriesId']));
+  o.care=arr('care').filter(mine).map(x=>pick(x,['id','child','home','start','end','careType','mode','present']));
+  o.rosters=arr('rosters').filter(mine).map(x=>pick(x,['id','child','home','start','end','cycle','until','skips']));
+  o.homeTasks=[];o.shopping=[];o.aacPictures=[];
+  const ss=d.schoolSettings||{};o.schoolSettings=(cid!=null&&ss[cid])?{[cid]:ss[cid]}:{};
+  const f=(d.hqFun&&typeof d.hqFun==='object'&&!Array.isArray(d.hqFun))?d.hqFun:{};o.hqFun={};
+  if(f.weather)o.hqFun.weather=f.weather;if(f.boss)o.hqFun.boss=f.boss;
+  if(f.ft&&f.ft[name])o.hqFun.ft={[name]:f.ft[name]};
+  if(f.needs&&f.needs[name])o.hqFun.needs={[name]:f.needs[name]};
+  return o;
+}
+/* a First-Then board's fingerprint, so a tick only counts on the same board */
+function ftSig(s){return ['first','then','last'].map(k=>{const x=s&&s[k];return x?(x.label||'')+'|'+(x.pic||'')+'|'+(x.img?String(x.img).length:''):''}).join('~')}
+/* things a kid did elsewhere (CamOS, their HQ page) become ticks and points in the family records */
+function applyEvents(d,evs){
+  if(!Array.isArray(d.routineChecks))d.routineChecks=[];if(!Array.isArray(d.points))d.points=[];
+  if(!d.hqFun||typeof d.hqFun!=='object'||Array.isArray(d.hqFun))d.hqFun={};
+  const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);let n=0;
+  for(const e of evs){const p=e.payload||{},who=e.child;
+    if(e.kind==='routine_step'){
+      if(d.points.some(x=>x.event===e.id)||d.routineChecks.some(x=>x.event===e.id))continue;
+      const date=String(p.date||e.created_at||'').slice(0,10),when=String(p.when||'').slice(0,16)||date+'T12:00';
+      const step=(d.routines||[]).find(x=>x.id===p.step&&x.person===who);
+      if(step&&!d.routineChecks.some(x=>x.step===step.id&&x.date===date))d.routineChecks.push({id:rid(),step:step.id,date,event:e.id,from:'CamOS'});
+      if(!p.food&&!(step&&step.food)){d.points.push({id:rid(),person:who,when,amount:1,label:'Routine step: '+String((step&&step.title)||p.title||'step').slice(0,80),kind:'routine-step',event:e.id});n++}      if(step){const list=d.routines.filter(x=>x.person===who&&x.period===step.period),key=who+'|'+step.period+'|'+date;
+        if(list.length&&list.every(x=>d.routineChecks.some(c=>c.step===x.id&&c.date===date))&&!d.points.some(x=>x.kind==='routine'&&x.routine===key))
+          d.points.push({id:rid(),person:who,when,amount:1,label:step.period+' routine done',kind:'routine',routine:key})}
+    }else if(e.kind==='ft_step'){
+      const ft=d.hqFun.ft&&d.hqFun.ft[who];if(!ft||ft.hidden)continue;
+      if(p.sig&&p.sig!==ftSig(ft))continue;
+      ft.done=Math.max(0,Math.min(3,Math.round(+p.v||0)));
+    }
+  }
+  return n;
+}
 function merge3(b,l,r){
   const J=canon,out={};const keys=new Set([...Object.keys(b||{}),...Object.keys(l||{}),...Object.keys(r||{})]);
   for(const k of keys){const bv=b?.[k],lv=l?.[k],rv=r?.[k];
@@ -82,19 +128,26 @@ function mergeArr(b,l,r){
 }
 /* what this person last synced from, and the latest from the server */
 async function remoteRow(sb,C){
+  if(C.role==='kid'){const v=await sb.from('kid_views').select('data,updated_at').eq('household_id',C.hid).eq('child',C.child).maybeSingle();if(v.error)throw v.error;if(!v.data)return null;return {data:v.data.data,at:v.data.updated_at}}
   const k=await sb.from('hq_kids').select('data,updated_at').eq('household_id',C.hid).maybeSingle();
-  if(C.role==='kid'){if(!k.data)return null;return {data:k.data.data,at:k.data.updated_at}}
   const a=await sb.from('hq_state').select('data,updated_at').eq('household_id',C.hid).maybeSingle();
   if(!a.data)return null;
   const d=Object.assign({},a.data.data);
   if(k.data&&k.data.updated_at>a.data.updated_at)for(const x of KID_KEYS)if(x in k.data.data)d[x]=k.data.data[x];
   return {data:d,at:a.data.updated_at+'|'+(k.data?k.data.updated_at:'')};
 }
+async function writeKidViews(sb,C,d){
+  const now=new Date().toISOString(),rows=(d.children||[]).filter(c=>c&&c.name).map(c=>({household_id:C.hid,child:c.name,data:kidView(d,c.name),updated_at:now,updated_by:C.uid}));
+  if(!rows.length)return;const w=await sb.from('kid_views').upsert(rows,{onConflict:'household_id,child'});if(w.error)throw w.error;
+}
 async function writeRemote(sb,C,d){
+  /* kids never rewrite the records: what they do is sent as events instead */
+  if(C.role==='kid')return localStorage.getItem('hq-sync-at')||'';
   const now=new Date().toISOString();let sa='';
-  if(C.role!=='kid'){const w=await sb.from('hq_state').upsert({household_id:C.hid,data:d,updated_at:now,updated_by:C.uid}).select('updated_at').single();if(w.error)throw w.error;sa=w.data.updated_at}
+  {const w=await sb.from('hq_state').upsert({household_id:C.hid,data:d,updated_at:now,updated_by:C.uid}).select('updated_at').single();if(w.error)throw w.error;sa=w.data.updated_at}
   const w2=await sb.from('hq_kids').upsert({household_id:C.hid,data:kidCopy(d),updated_at:now,updated_by:C.uid}).select('updated_at').single();if(w2.error)throw w2.error;
-  return C.role==='kid'?w2.data.updated_at:sa+'|'+w2.data.updated_at;
+  try{await writeKidViews(sb,C,d)}catch(_){/* never let this stop the family's own save */}
+  return sa+'|'+w2.data.updated_at;
 }
 function sig(C,o){return canon(C.role==='kid'?onlyKid(o):o)}
 
@@ -118,8 +171,8 @@ async function afterSignIn(){
   const {data:hids,error}=await sb.rpc('hq_accept_invites');
   if(error||!hids||!hids.length){starting=false;show(`<h1>Not in a household yet</h1><p class="muted">You're signed in as ${esc(user.email)}, but this account hasn't been added to Bucknall Rollings HQ. Ask Annie to add your email.</p><button class="soft" id="so">Sign out</button>`);document.getElementById('so').onclick=async()=>{await sb.auth.signOut();signInScreen()};return}
   let hid=hids[0];if(hid&&typeof hid==='object')hid=hid.hq_accept_invites||Object.values(hid)[0];
-  const {data:mem}=await sb.from('household_members').select('role,child').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
-  C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',email:user.email};
+  const {data:mem}=await sb.from('household_members').select('role,child,person').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
+  C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',person:mem?.person||'',email:user.email};
   await openHQ();
 }
 
@@ -144,13 +197,20 @@ async function openHQ(){
   /* a different person signed in on this device: start clean */
   if(localStorage.getItem('hq-sync-user')!==C.uid){[KEY,'hq-sync-base','hq-sync-at'].forEach(k=>localStorage.removeItem(k));localStorage.setItem('hq-sync-user',C.uid)}
   const baseAt=localStorage.getItem('hq-sync-at')||'';
-  if(remote&&remote.at!==baseAt){
+  if(C.role==='kid'){
+    /* a kid's page always shows the family's latest copy; only First-Then board progress on the same board is kept */
+    if(!remote){starting=false;show('<h1>Your HQ isn\'t ready yet</h1><p class="muted">Ask Mum to open HQ once, then try again.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>{starting=false;openHQ()};return}
+    const next=JSON.parse(JSON.stringify(remote.data));
+    try{const lf=JSON.parse(localStorage.getItem(KEY)||'{}').hqFun?.ft?.[C.child],rf=next.hqFun?.ft?.[C.child];
+      if(lf&&rf&&ftSig(lf)===ftSig(rf)&&(+lf.done||0)>(+rf.done||0))rf.done=lf.done}catch(_){}
+    const txt=JSON.stringify(next);localStorage.setItem(KEY,txt);localStorage.setItem('hq-sync-base',JSON.stringify(remote.data));localStorage.setItem('hq-sync-at',remote.at);
+    localStorage.setItem('hq-kids-lock',C.child||'');
+  }else if(remote&&remote.at!==baseAt){
     const localRaw=localStorage.getItem(KEY),baseRaw=localStorage.getItem('hq-sync-base');
     let next=remote.data;
     if(localRaw&&baseRaw&&localRaw!==baseRaw){try{next=merge3(JSON.parse(baseRaw),JSON.parse(localRaw),remote.data)}catch(_){}}
     const txt=JSON.stringify(next);localStorage.setItem(KEY,txt);localStorage.setItem('hq-sync-base',txt);localStorage.setItem('hq-sync-at',remote.at);
   }
-  if(C.role==='kid'){localStorage.setItem('hq-kids-lock',C.child||'')}
   let html=null;try{html=await appFile()}catch(e){}
   if(!html){
     if(C.role==='owner'){setupScreen(!!remote);return}
@@ -163,7 +223,8 @@ async function openHQ(){
 }
 
 /* ================= first-time setup and updates (Annie only) ================= */
-const STRIP_CONSTS=['restoredBackup','historicMeds','hqHistoryRecords','hqNdis2026','hqWell2026','hqTrend26','NP_CLAIMS','NP_FINDINGS','NP_ACTION_BIFF','NP_INVOICES','NP_SHARE_SUMMARY','HQ_PICS','refs'];
+/* HQ_PICS (the picture library for boards and routines) stays in the kids' file so pictures show */
+const STRIP_CONSTS=['restoredBackup','historicMeds','hqHistoryRecords','hqNdis2026','hqWell2026','hqTrend26','NP_CLAIMS','NP_FINDINGS','NP_ACTION_BIFF','NP_INVOICES','NP_SHARE_SUMMARY','refs'];
 const STRIP_FUNCS=['hqMergeHistory','hqMergeNdis','hqMergeWell','hqMergeTrends'];
 function literalEnd(t,i){const stack=[];let j=i;
   for(;j<t.length;j++){const c=t[j];
@@ -206,11 +267,12 @@ var C=window.HQ_SYNC,KEY='care-and-home-v1',KID_KEYS=${JSON.stringify(KID_KEYS)}
 var sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}});
 var canon=${canon.toString()};var emptyLike=${emptyLike.toString()};var kidCopy=${kidCopy.toString()};var onlyKid=${onlyKid.toString()};
 var merge3=${merge3.toString()};var mergeArr=${mergeArr.toString()};var remoteRow=${remoteRow.toString()};var writeRemote=${writeRemote.toString()};var sig=${sig.toString()};
+var kidView=${kidView.toString()};var ftSig=${ftSig.toString()};var applyEvents=${applyEvents.toString()};var writeKidViews=${writeKidViews.toString()};
 var setItem=Storage.prototype.setItem,timer=0,pushing=false,dirty=false;
 function note(t){var el=document.getElementById('saveStatus');if(el)el.textContent=t;}
 function toast(t){var d=document.createElement('div');d.textContent=t;d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2a24;color:#fff;padding:12px 20px;border-radius:12px;z-index:100000;font:600 15px system-ui;max-width:90vw';document.body.appendChild(d);setTimeout(function(){d.remove()},4000)}
 Storage.prototype.setItem=function(k,v){setItem.call(this,k,v);if(this===localStorage&&k===KEY){dirty=true;clearTimeout(timer);timer=setTimeout(push,1500)}};
-async function push(){if(pushing){clearTimeout(timer);timer=setTimeout(push,1000);return}pushing=true;
+async function push(){if(C.role==='kid'){dirty=false;return}if(pushing){clearTimeout(timer);timer=setTimeout(push,1000);return}pushing=true;
  try{var local=JSON.parse(localStorage.getItem(KEY));var baseTxt=localStorage.getItem('hq-sync-base');
   if(baseTxt&&sig(C,local)===sig(C,JSON.parse(baseTxt))){dirty=false;note('Synced');return}
   var baseAt=localStorage.getItem('hq-sync-at')||'',reload=false;
@@ -225,8 +287,35 @@ async function push(){if(pushing){clearTimeout(timer);timer=setTimeout(push,1000
 async function check(){if(dirty||pushing||document.visibilityState!=='visible')return;try{var r=await remoteRow(sb,C);if(r&&r.at!==(localStorage.getItem('hq-sync-at')||'')){toast('New changes from the family. Refreshing…');setTimeout(function(){location.reload()},1200)}}catch(e){}}
 document.addEventListener('visibilitychange',check);setInterval(check,60000);
 window.addEventListener('pagehide',function(){if(dirty)push()});
+/* grown-ups: bring in what the kids did (routine steps in CamOS, board ticks) and keep each kid's own copy fresh */
+var evBusy=false,viewsDone=false;
+async function kidEvents(){if(C.role==='kid'||evBusy||typeof db==='undefined'||typeof save!=='function')return;evBusy=true;
+ try{
+  if(!viewsDone){try{await writeKidViews(sb,C,db);viewsDone=true}catch(e){}}
+  var q=await sb.from('kid_events').select('id,child,kind,payload,created_at').eq('household_id',C.hid).is('processed_at',null).order('created_at').limit(500);
+  if(q.error||!q.data||!q.data.length)return;
+  var n=applyEvents(db,q.data);save();if(typeof render==='function')render();
+  clearTimeout(timer);await push();if(dirty)return;
+  await sb.from('kid_events').update({processed_at:new Date().toISOString(),processed_by:C.uid}).in('id',q.data.map(function(e){return e.id})).is('processed_at',null);
+  var who={};q.data.forEach(function(e){who[e.child]=1});
+  if(n)toast('⭐ '+Object.keys(who).map(function(k){return typeof shortFunName==='function'?shortFunName(k):k}).join(' & ')+' did '+n+' routine step'+(n>1?'s':'')+' in CamOS');
+ }catch(e){}finally{evBusy=false}}
+if(C.role!=='kid'){window.addEventListener('load',function(){setTimeout(kidEvents,1500)});setInterval(function(){if(document.visibilityState==='visible')kidEvents()},60000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')kidEvents()})}
+/* kids: what they do on their page is sent as an event (kept on the device while offline) */
+var QK='hq-kid-queue';
+function kidQueue(){try{return JSON.parse(localStorage.getItem(QK)||'[]')}catch(e){return []}}
+async function kidFlush(){var q=kidQueue();if(!q.length)return;try{var r=await sb.from('kid_events').insert(q.map(function(e){return {household_id:C.hid,child:C.child,kind:e.kind,payload:e.payload}}));if(r.error)throw r.error;setItem.call(localStorage,QK,'[]')}catch(e){}}
+function kidSend(kind,payload){var q=kidQueue();q.push({kind:kind,payload:payload});setItem.call(localStorage,QK,JSON.stringify(q.slice(-300)));kidFlush()}
+if(C.role==='kid'){window.addEventListener('online',kidFlush);setInterval(kidFlush,60000);
+ window.addEventListener('load',function(){kidFlush();
+  if(typeof hqFTDone==='function'){var oFT=hqFTDone;hqFTDone=function(n,v){var r=oFT.apply(this,arguments);try{if(n===C.child)kidSend('ft_step',{v:v,sig:ftSig(hqFT(n)),when:typeof nowLocal==='function'?nowLocal():''})}catch(e){}return r}}
+ })}
 /* kids stay in their own view: no grown-up PIN on a kid's account */
-if(C.role==='kid'){var st=document.createElement('style');st.textContent='#kidsUnlock,.hq-kidlock-start,#hqKidFreeBtn,.sidefoot button[onclick="backup()"]{display:none!important}';document.head.appendChild(st);
+if(C.role==='kid'){var st=document.createElement('style');st.textContent='#kidsUnlock,.hq-kidlock-start,#hqKidFreeBtn,.sidefoot button[onclick="backup()"],[onclick^="edit"],[onclick^="add"],[onclick^="hqFTEdit"],[onclick^="hqFTRemove"],[onclick^="lifeTab"],[onclick^="hqDeductPoints"],[onclick^="openRewards"],[onclick^="hqPhoneMeds"],[onclick^="hqTogglePhone"],[onclick^="go("],[onclick^="hqStepMode"],[onclick^="hqWaterAdd"]{display:none!important}[data-hq-view]{cursor:default!important}';document.head.appendChild(st);
+ /* view-only: only looking, listening, the timer and the First-Then board work on a kid's page */
+ var OK=/^\\s*(waveAvatar|hqSay|hqTimer|hqFTSay|hqFTDone|routinePeriod\\s*=)/;
+ document.addEventListener('click',function(e){var el=e.target&&e.target.closest&&e.target.closest('[onclick]');if(el&&!OK.test(el.getAttribute('onclick')||'')){e.preventDefault();e.stopImmediatePropagation()}},true);
+ new MutationObserver(function(){document.querySelectorAll('[onclick]:not([data-hq-view])').forEach(function(el){if(!OK.test(el.getAttribute('onclick')||''))el.setAttribute('data-hq-view','')})}).observe(document.documentElement,{childList:true,subtree:true});
  window.addEventListener('load',function(){setTimeout(function(){if(C.child&&typeof window.hqLockKids==='function')window.hqLockKids(C.child)},200)})}
 /* Face ID and sign out live in the Control Panel */
 function account(){var host=document.querySelector('#hqControl .sidefoot')||document.querySelector('.sidefoot');if(!host||document.getElementById('hqAccount'))return;var d=document.createElement('div');d.id='hqAccount';
@@ -251,8 +340,8 @@ if(C.role==='kid'){var kb=setInterval(function(){var sf=document.querySelector('
 })();
 async function afterSignInSetup(user){
   const {data:hids}=await sb.rpc('hq_accept_invites');let hid=hids&&hids[0];if(hid&&typeof hid==='object')hid=Object.values(hid)[0];
-  const {data:mem}=await sb.from('household_members').select('role,child').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
-  C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',email:user.email};
+  const {data:mem}=await sb.from('household_members').select('role,child,person').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
+  C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',person:mem?.person||'',email:user.email};
   history.replaceState(null,'',location.pathname);
   if(C.role==='owner')setupScreen(true);else openHQ();
 }
