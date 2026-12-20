@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HQ</title>
+<meta name="theme-color" content="#3f7d22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HQ">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:light;--ink:#2b2a24;--muted:#6b685c;--paper:#f6f2e7;--card:#fffdf7;--line:#e2dccb;--accent:#3f7d22;--accent-ink:#fff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+.box{width:100%;max-width:420px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:28px;line-height:1.15;font-weight:700}
+p{margin:0}
+.muted{color:var(--muted);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+label{font-size:14px;font-weight:600;color:var(--muted)}
+input[type=email],input[type=text]{width:100%;height:48px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:0 16px;font:inherit}
+button{min-height:48px;border-radius:12px;border:none;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;padding:0 20px;cursor:pointer}
+button.soft{background:#ebe5d4;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid #1f5fa8;outline-offset:2px}
+.err{color:#9b2c1a;font-size:14px}
+[hidden]{display:none!important}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:s 1s linear infinite;margin:0 auto}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<main class="box" id="ui" aria-live="polite">
+  <div id="loading"><div class="spin" role="status" aria-label="Loading"></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+/* HQ loader. Nothing personal lives in this file: after sign-in, the household's
+   own HQ and its records load from a private Supabase store.
+   Grown-ups get the full HQ. Kids get a cut-down copy with no records in it. */
+const SB_URL='https://edlswiwtimlnyciehcoo.supabase.co', SB_KEY='sb_publishable_dus2dBZpWLbo-OPsVRS2vQ_APNhNWNx';
+const KEY='care-and-home-v1';
+if(!window.supabase){document.getElementById('ui').innerHTML='<h1>Can\'t reach HQ</h1><p class="muted">Check you\'re online, then try again.</p><button onclick="location.reload()">Try again</button>';throw new Error('offline')}
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}});
+const ui=document.getElementById('ui');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let C=null;   /* {hid,uid,role,child,email} */
+
+function show(html){ui.innerHTML=html}
+function busy(msg){show('<div class="spin" role="status"></div><p class="muted" style="text-align:center">'+esc(msg)+'</p>')}
+
+/* ================= shared helpers (also injected into HQ) ================= */
+const KID_KEYS=['version','children','homes','adults','points','occasions','routines','routineChecks','photos','shopping','profileFocus','profilePriorities','profilePrefs','profileMoods','profileCountdowns','swears','pickups','hqFun','homeTasks','habits','habitTicks','fartCards','quests','rewards','memories','aacPictures','schoolSettings','demo','care','rosters'];
+function canon(o){return JSON.stringify(o,function(k,v){if(v&&typeof v==='object'&&!Array.isArray(v)){const s={};Object.keys(v).sort().forEach(x=>s[x]=v[x]);return s}return v})}
+function emptyLike(v){return Array.isArray(v)?[]:(v&&typeof v==='object')?{}:(typeof v==='string'?'':v)}
+/* the kid-friendly copy: kid parts with content, everything else as empty shells */
+function kidCopy(d){const o={};for(const k in d)o[k]=KID_KEYS.includes(k)?d[k]:emptyLike(d[k]);return o}
+function onlyKid(d){const o={};for(const k of KID_KEYS)if(k in d)o[k]=d[k];return o}
+/* one child's own copy: only their things, nothing about the other kids, no care reasons or locations */
+function kidView(d,name){
+  const o=kidCopy(d),ch=(d.children||[]).find(c=>c.name===name)||{},cid=ch.id;
+  const mine=x=>!!x&&(x.person===name||(cid!=null&&x.child===cid)||x.child===name);
+  const pick=(x,ks)=>{const r={};ks.forEach(k=>{if(x&&k in x)r[k]=x[k]});return r};
+  const arr=k=>Array.isArray(d[k])?d[k]:[];
+  ['points','profileFocus','profilePriorities','profilePrefs','profileMoods','profileCountdowns','quests','rewards','habits','pickups','photos'].forEach(k=>{o[k]=arr(k).filter(mine)});
+  o.routines=arr('routines').filter(mine);
+  const rids=new Set(o.routines.map(x=>x.id));o.routineChecks=arr('routineChecks').filter(x=>rids.has(x.step));
+  const hids=new Set(o.habits.map(x=>x.id));o.habitTicks=arr('habitTicks').filter(x=>mine(x)||hids.has(x.habit)||hids.has(x.habitId));
+  o.memories=arr('memories').filter(x=>x.showOnProfile&&(x.people||[]).includes(name));
+  o.occasions=arr('occasions').map(x=>pick(x,['id','title','type','date','annual','annualAnchor','countdown','person','seriesId']));
+  o.care=arr('care').filter(mine).map(x=>pick(x,['id','child','home','start','end','careType','mode','present']));
+  o.rosters=arr('rosters').filter(mine).map(x=>pick(x,['id','child','home','start','end','cycle','until','skips']));
+  o.homeTasks=[];o.shopping=[];o.aacPictures=[];
+  const ss=d.schoolSettings||{};o.schoolSettings=(cid!=null&&ss[cid])?{[cid]:ss[cid]}:{};
+  const f=(d.hqFun&&typeof d.hqFun==='object'&&!Array.isArray(d.hqFun))?d.hqFun:{};o.hqFun={};
+  if(f.weather)o.hqFun.weather=f.weather;if(f.boss)o.hqFun.boss=f.boss;
+  if(f.ft&&f.ft[name])o.hqFun.ft={[name]:f.ft[name]};
+  if(f.needs&&f.needs[name])o.hqFun.needs={[name]:f.needs[name]};
+  return o;
+}
+/* a First-Then board's fingerprint, so a tick only counts on the same board */
+function ftSig(s){return ['first','then','last'].map(k=>{const x=s&&s[k];return x?(x.label||'')+'|'+(x.pic||'')+'|'+(x.img?String(x.img).length:''):''}).join('~')}
+/* things a kid did elsewhere (CamOS, their HQ page) become ticks and points in the family records */
+function applyEvents(d,evs){
+  if(!Array.isArray(d.routineChecks))d.routineChecks=[];if(!Array.isArray(d.points))d.points=[];
+  if(!d.hqFun||typeof d.hqFun!=='object'||Array.isArray(d.hqFun))d.hqFun={};
+  const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);let n=0;
+  for(const e of evs){const p=e.payload||{},who=e.child;
+    if(e.kind==='routine_step'){
+      if(d.points.some(x=>x.event===e.id)||d.routineChecks.some(x=>x.event===e.id))continue;
+      const date=String(p.date||e.created_at||'').slice(0,10),when=String(p.when||'').slice(0,16)||date+'T12:00';
+      const step=(d.routines||[]).find(x=>x.id===p.step&&x.person===who);
+      if(step&&!d.routineChecks.some(x=>x.step===step.id&&x.date===date))d.routineChecks.push({id:rid(),step:step.id,date,event:e.id,from:'CamOS'});
+      if(!p.food&&!(step&&step.food)){d.points.push({id:rid(),person:who,when,amount:1,label:'Routine step: '+String((step&&step.title)||p.title||'step').slice(0,80),kind:'routine-step',event:e.id});n++}      if(step){const list=d.routines.filter(x=>x.person===who&&x.period===step.period),key=who+'|'+step.period+'|'+date;
+        if(list.length&&list.every(x=>d.routineChecks.some(c=>c.step===x.id&&c.date===date))&&!d.points.some(x=>x.kind==='routine'&&x.routine===key))
+          d.points.push({id:rid(),person:who,when,amount:1,label:step.period+' routine done',kind:'routine',routine:key})}
+    }else if(e.kind==='ft_step'){
+      const ft=d.hqFun.ft&&d.hqFun.ft[who];if(!ft||ft.hidden)continue;
+      if(p.sig&&p.sig!==ftSig(ft))continue;
+      ft.done=Math.max(0,Math.min(3,Math.round(+p.v||0)));
+    }
+  }
+  return n;
+}
+function merge3(b,l,r){
+  const J=canon,out={};const keys=new Set([...Object.keys(b||{}),...Object.keys(l||{}),...Object.keys(r||{})]);
+  for(const k of keys){const bv=b?.[k],lv=l?.[k],rv=r?.[k];
+    if(J(lv)===J(bv)){if(rv!==undefined)out[k]=rv;continue}
+    if(J(rv)===J(bv)){if(lv!==undefined)out[k]=lv;continue}
+    if(Array.isArray(lv)&&Array.isArray(rv)){out[k]=mergeArr(Array.isArray(bv)?bv:[],lv,rv);continue}
+    out[k]=lv;}
+  return out;
+}
+function mergeArr(b,l,r){
+  const J=canon,hasId=x=>x&&typeof x==='object'&&'id' in x;
+  if([...b,...l,...r].every(hasId)){
+    const B=new Map(b.map(x=>[x.id,x])),L=new Map(l.map(x=>[x.id,x])),R=new Map(r.map(x=>[x.id,x]));const res=[];const seen=new Set();
+    for(const x of [...r,...l]){if(seen.has(x.id))continue;seen.add(x.id);const bi=B.get(x.id),li=L.get(x.id),ri=R.get(x.id);
+      if(J(li)===J(bi)){if(ri)res.push(ri)}else if(J(ri)===J(bi)){if(li)res.push(li)}else if(li)res.push(li);else if(ri)res.push(ri)}
+    return res;}
+  const bs=new Set(b.map(x=>J(x))),ls=new Set(l.map(x=>J(x))),rs=new Set(r.map(x=>J(x)));
+  const res=r.filter(x=>!(bs.has(J(x))&&!ls.has(J(x))));
+  for(const x of l){const s=J(x);if(!rs.has(s)&&!bs.has(s))res.push(x)}
+  return res;
+}
+/* what this person last synced from, and the latest from the server */
+async function remoteRow(sb,C){
+  if(C.role==='kid'){const v=await sb.from('kid_views').select('data,updated_at').eq('household_id',C.hid).eq('child',C.child).maybeSingle();if(v.error)throw v.error;if(!v.data)return null;return {data:v.data.data,at:v.data.updated_at}}
+  const k=await sb.from('hq_kids').select('data,updated_at').eq('household_id',C.hid).maybeSingle();
+  const a=await sb.from('hq_state').select('data,updated_at').eq('household_id',C.hid).maybeSingle();
+  if(!a.data)return null;
+  const d=Object.assign({},a.data.data);
+  if(k.data&&k.data.updated_at>a.data.updated_at)for(const x of KID_KEYS)if(x in k.data.data)d[x]=k.data.data[x];
+  return {data:d,at:a.data.updated_at+'|'+(k.data?k.data.updated_at:'')};
+}
+async function writeKidViews(sb,C,d){
+  const now=new Date().toISOString(),rows=(d.children||[]).filter(c=>c&&c.name).map(c=>({household_id:C.hid,child:c.name,data:kidView(d,c.name),updated_at:now,updated_by:C.uid}));
+  if(!rows.length)return;const w=await sb.from('kid_views').upsert(rows,{onConflict:'household_id,child'});if(w.error)throw w.error;
+}
+async function writeRemote(sb,C,d){
+  /* kids never rewrite the records: what they do is sent as events instead */
+  if(C.role==='kid')return localStorage.getItem('hq-sync-at')||'';
+  const now=new Date().toISOString();let sa='';
+  {const w=await sb.from('hq_state').upsert({household_id:C.hid,data:d,updated_at:now,updated_by:C.uid}).select('updated_at').single();if(w.error)throw w.error;sa=w.data.updated_at}
+  const w2=await sb.from('hq_kids').upsert({household_id:C.hid,data:kidCopy(d),updated_at:now,updated_by:C.uid}).select('updated_at').single();if(w2.error)throw w2.error;
+  try{await writeKidViews(sb,C,d)}catch(_){/* never let this stop the family's own save */}
+  return sa+'|'+w2.data.updated_at;
+}
+function sig(C,o){return canon(C.role==='kid'?onlyKid(o):o)}
+
+/* ================= sign in ================= */
+function signInScreen(err){
+  show(`<h1>Bucknall Rollings HQ</h1><p class="muted">Sign in to open your family's HQ. Only people in the household can see it.</p>
+  <section class="card"><button id="pk" type="button">Sign in with Face ID</button><span class="muted">First time on this device? Use the email link below, then turn on Face ID.</span></section>
+  <form class="card" id="ef"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" required><button>Email me a sign-in link</button></form>
+  <form class="card" id="lf" hidden><b>Check your email</b><span class="muted">On a computer, just click the link. On a phone or iPad, press and hold the link, tap Copy Link, then paste it here.</span><label for="lk">Link from the email</label><input id="lk" type="text" autocapitalize="off" spellcheck="false" required><button>Sign in</button></form>
+  ${err?'<p class="err">'+esc(err)+'</p>':''}`);
+  document.getElementById('pk').onclick=async()=>{try{const {error}=await sb.auth.signInWithPasskey();if(error)throw error;await afterSignIn()}catch(e){signInScreen("Face ID didn't work here yet. Use the email link instead.")}};
+  document.getElementById('ef').onsubmit=async e=>{e.preventDefault();const email=document.getElementById('em').value.trim();const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});if(error){signInScreen('Could not send the email: '+error.message);return}document.getElementById('lf').hidden=false;document.getElementById('lk').focus()};
+  document.getElementById('lf').onsubmit=async e=>{e.preventDefault();const raw=document.getElementById('lk').value.trim();try{const u=new URL(raw);const th=u.searchParams.get('token')||u.searchParams.get('token_hash');if(!th)throw 0;const {error}=await sb.auth.verifyOtp({token_hash:th,type:u.searchParams.get('type')||'magiclink'});if(error)throw error;await afterSignIn()}catch(_){signInScreen("That link didn't work. Links expire after an hour, so ask for a new one.")}};
+}
+
+let starting=false;
+async function afterSignIn(){
+  if(starting)return;starting=true;
+  const {data:{user}}=await sb.auth.getUser();if(!user){starting=false;signInScreen();return}
+  busy('Opening HQ');
+  const {data:hids,error}=await sb.rpc('hq_accept_invites');
+  if(error||!hids||!hids.length){starting=false;show(`<h1>Not in a household yet</h1><p class="muted">You're signed in as ${esc(user.email)}, but this account hasn't been added to Bucknall Rollings HQ. Ask Annie to add your email.</p><button class="soft" id="so">Sign out</button>`);document.getElementById('so').onclick=async()=>{await sb.auth.signOut();signInScreen()};return}
+  let hid=hids[0];if(hid&&typeof hid==='object')hid=hid.hq_accept_invites||Object.values(hid)[0];
+  const {data:mem}=await sb.from('household_members').select('role,child,person').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
+  C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',person:mem?.person||'',email:user.email};
+  await openHQ();
+}
+
+/* ================= the private HQ app ================= */
+async function appFile(){
+  const name=C.role==='kid'?'hq-kid.html':'hq.html',path=C.hid+'/'+name;
+  const {data:list}=await sb.storage.from('hq').list(C.hid,{search:name});
+  const meta=(list||[]).find(f=>f.name===name);if(!meta)return null;
+  const stamp=meta.updated_at||meta.created_at||'';
+  let cache=null;try{cache=await caches.open('hq-app')}catch(_){}
+  const ck=new Request(location.origin+'/__hq/'+name+'/'+encodeURIComponent(stamp));
+  if(cache){const hit=await cache.match(ck);if(hit)return await hit.text()}
+  const {data:blob,error}=await sb.storage.from('hq').download(path);if(error)throw error;
+  const text=await blob.text();
+  if(cache){try{for(const k of await cache.keys())await cache.delete(k);await cache.put(ck,new Response(text,{headers:{'Content-Type':'text/html'}}))}catch(_){}}
+  return text;
+}
+
+async function openHQ(){
+  busy('Opening HQ');
+  let remote=null;try{remote=await remoteRow(sb,C)}catch(_){}
+  /* a different person signed in on this device: start clean */
+  if(localStorage.getItem('hq-sync-user')!==C.uid){[KEY,'hq-sync-base','hq-sync-at'].forEach(k=>localStorage.removeItem(k));localStorage.setItem('hq-sync-user',C.uid)}
+  const baseAt=localStorage.getItem('hq-sync-at')||'';
+  if(C.role==='kid'){
+    /* a kid's page always shows the family's latest copy; only First-Then board progress on the same board is kept */
+    if(!remote){starting=false;show('<h1>Your HQ isn\'t ready yet</h1><p class="muted">Ask Mum to open HQ once, then try again.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>{starting=false;openHQ()};return}
+    const next=JSON.parse(JSON.stringify(remote.data));
+    try{const lf=JSON.parse(localStorage.getItem(KEY)||'{}').hqFun?.ft?.[C.child],rf=next.hqFun?.ft?.[C.child];
+      if(lf&&rf&&ftSig(lf)===ftSig(rf)&&(+lf.done||0)>(+rf.done||0))rf.done=lf.done}catch(_){}
+    const txt=JSON.stringify(next);localStorage.setItem(KEY,txt);localStorage.setItem('hq-sync-base',JSON.stringify(remote.data));localStorage.setItem('hq-sync-at',remote.at);
+    localStorage.setItem('hq-kids-lock',C.child||'');
+  }else if(remote&&remote.at!==baseAt){
+    const localRaw=localStorage.getItem(KEY),baseRaw=localStorage.getItem('hq-sync-base');
+    let next=remote.data;
+    if(localRaw&&baseRaw&&localRaw!==baseRaw){try{next=merge3(JSON.parse(baseRaw),JSON.parse(localRaw),remote.data)}catch(_){}}
+    const txt=JSON.stringify(next);localStorage.setItem(KEY,txt);localStorage.setItem('hq-sync-base',txt);localStorage.setItem('hq-sync-at',remote.at);
+  }
+  let html=null;try{html=await appFile()}catch(e){}
+  if(!html){
+    if(C.role==='owner'){setupScreen(!!remote);return}
+    starting=false;show('<h1>HQ isn\'t ready yet</h1><p class="muted">Annie is still setting it up. Try again soon.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>openHQ();return;
+  }
+  const inject='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script><script>window.HQ_SYNC='+JSON.stringify(Object.assign({url:SB_URL,key:SB_KEY},C))+';<\/script><script>'+SYNC_SRC+'<\/script>';
+  const i=html.search(/<head[^>]*>/i);
+  if(i>=0){const j=html.indexOf('>',i)+1;html=html.slice(0,j)+inject+html.slice(j)}else html=inject+html;
+  document.open();document.write(html);document.close();
+}
+
+/* ================= first-time setup and updates (Annie only) ================= */
+/* HQ_PICS (the picture library for boards and routines) stays in the kids' file so pictures show */
+const STRIP_CONSTS=['restoredBackup','historicMeds','hqHistoryRecords','hqNdis2026','hqWell2026','hqTrend26','NP_CLAIMS','NP_FINDINGS','NP_ACTION_BIFF','NP_INVOICES','NP_SHARE_SUMMARY','refs'];
+const STRIP_FUNCS=['hqMergeHistory','hqMergeNdis','hqMergeWell','hqMergeTrends'];
+function literalEnd(t,i){const stack=[];let j=i;
+  for(;j<t.length;j++){const c=t[j];
+    if(c==='"'||c==="'"||c==='`'){const q=c;j++;for(;j<t.length;j++){if(t[j]==='\\'){j++;continue}if(t[j]===q)break}continue}
+    if(c==='['||c==='{'||c==='(')stack.push(c);
+    else if(c===']'||c==='}'||c===')'){stack.pop();if(!stack.length)return j+1}}
+  throw new Error('unbalanced literal')}
+function makeKidFile(t){
+  for(const name of STRIP_CONSTS){
+    const re=new RegExp('(?:const|let|var)\\s+'+name+'\\s*=\\s*','g');const m=re.exec(t);if(!m)continue;
+    const st=m.index+m[0].length;if(t[st]!=='['&&t[st]!=='{')continue;
+    const en=literalEnd(t,st);let rep=t[st]==='['?'[]':'{}';
+    if(name==='restoredBackup'){try{rep=JSON.stringify(kidCopy(JSON.parse(t.slice(st,en))))}catch(e){}}
+    t=t.slice(0,st)+rep+t.slice(en);
+  }
+  for(const f of STRIP_FUNCS)t=t.replace(new RegExp('function '+f+'\\s*\\(d\\)\\s*\\{'),'function '+f+'(d){return false;');
+  return t;
+}
+function setupScreen(hasData){
+  starting=false;
+  show(`<h1>Set up HQ</h1><p class="muted">Two quick steps. Both stay private to your household.</p>
+  <form class="card" id="uf"><b>1. Your HQ file</b><span class="muted">Choose <b>Bucknall Rollings HQ - Family Themes tidy sidebar.html</b> from your Desktop. A kids' copy, with no records in it, is made from it automatically.</span><input id="uh" type="file" accept=".html,text/html" required><button>Upload HQ</button></form>
+  <form class="card" id="bf"><b>2. Your records</b><span class="muted">${hasData?'Records are already loaded. Only do this again to replace them with a newer backup.':'Choose the backup .json you saved from HQ (usually in Downloads).'}</span><input id="ub" type="file" accept=".json,application/json"><button class="soft">Load records</button></form>
+  <p class="err" id="se"></p>`);
+  document.getElementById('uf').onsubmit=async e=>{e.preventDefault();const f=document.getElementById('uh').files[0];if(!f)return;busy('Uploading HQ');
+    try{const text=await f.text();const kid=makeKidFile(text);
+      let r=await sb.storage.from('hq').upload(C.hid+'/hq.html',new Blob([text],{type:'text/html'}),{upsert:true,contentType:'text/html',cacheControl:'0'});if(r.error)throw r.error;
+      r=await sb.storage.from('hq').upload(C.hid+'/hq-kid.html',new Blob([kid],{type:'text/html'}),{upsert:true,contentType:'text/html',cacheControl:'0'});if(r.error)throw r.error;
+      starting=false;openHQ()}
+    catch(err){setupScreen(hasData);document.getElementById('se').textContent='Upload failed: '+(err.message||err)}};
+  document.getElementById('bf').onsubmit=async e=>{e.preventDefault();const f=document.getElementById('ub').files[0];if(!f)return;busy('Loading records');
+    try{const d=JSON.parse(await f.text());const db=d&&d.children?d:(d.db||d.data||d);if(!db.children)throw new Error("that doesn't look like an HQ backup");
+      const at=await writeRemote(sb,C,db);const txt=JSON.stringify(db);localStorage.setItem(KEY,txt);localStorage.setItem('hq-sync-base',txt);localStorage.setItem('hq-sync-at',at);starting=false;openHQ()}
+    catch(err){setupScreen(hasData);document.getElementById('se').textContent='Could not load that file: '+(err.message||err)}};
+}
+
+/* ================= sync code that runs inside HQ ================= */
+const SYNC_SRC=`(function(){
+var C=window.HQ_SYNC,KEY='care-and-home-v1',KID_KEYS=${JSON.stringify(KID_KEYS)};
+var sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}});
+var canon=${canon.toString()};var emptyLike=${emptyLike.toString()};var kidCopy=${kidCopy.toString()};var onlyKid=${onlyKid.toString()};
+var merge3=${merge3.toString()};var mergeArr=${mergeArr.toString()};var remoteRow=${remoteRow.toString()};var writeRemote=${writeRemote.toString()};var sig=${sig.toString()};
+var kidView=${kidView.toString()};var ftSig=${ftSig.toString()};var applyEvents=${applyEvents.toString()};var writeKidViews=${writeKidViews.toString()};
+var setItem=Storage.prototype.setItem,timer=0,pushing=false,dirty=false;
+function note(t){var el=document.getElementById('saveStatus');if(el)el.textContent=t;}
+function toast(t){var d=document.createElement('div');d.textContent=t;d.setAttribute('role','status');d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2a24;color:#fff;padding:12px 20px;border-radius:12px;z-index:100000;font:600 15px system-ui;max-width:90vw';document.body.appendChild(d);setTimeout(function(){d.remove()},4000)}
+Storage.prototype.setItem=function(k,v){setItem.call(this,k,v);if(this===localStorage&&k===KEY){dirty=true;clearTimeout(timer);timer=setTimeout(push,1500)}};
+async function push(){if(C.role==='kid'){dirty=false;return}if(pushing){clearTimeout(timer);timer=setTimeout(push,1000);return}pushing=true;
+ try{var local=JSON.parse(localStorage.getItem(KEY));var baseTxt=localStorage.getItem('hq-sync-base');
+  if(baseTxt&&sig(C,local)===sig(C,JSON.parse(baseTxt))){dirty=false;note('Synced');return}
+  var baseAt=localStorage.getItem('hq-sync-at')||'',reload=false;
+  var r=await remoteRow(sb,C);
+  if(r&&r.at!==baseAt){var base=JSON.parse(baseTxt||'{}');local=merge3(base,local,r.data);setItem.call(localStorage,KEY,JSON.stringify(local));reload=true}
+  var at=await writeRemote(sb,C,local);
+  setItem.call(localStorage,'hq-sync-base',JSON.stringify(local));setItem.call(localStorage,'hq-sync-at',at);dirty=false;
+  note('Synced · '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}));
+  if(reload){toast('Someone else made changes too. Combining them…');setTimeout(function(){location.reload()},1200)}
+ }catch(e){note('Saved on this device. Will sync when online.');clearTimeout(timer);timer=setTimeout(push,30000)}
+ finally{pushing=false}}
+async function check(){if(dirty||pushing||document.visibilityState!=='visible')return;try{var r=await remoteRow(sb,C);if(r&&r.at!==(localStorage.getItem('hq-sync-at')||'')){toast('New changes from the family. Refreshing…');setTimeout(function(){location.reload()},1200)}}catch(e){}}
+document.addEventListener('visibilitychange',check);setInterval(check,60000);
+window.addEventListener('pagehide',function(){if(dirty)push()});
+/* grown-ups: bring in what the kids did (routine steps in CamOS, board ticks) and keep each kid's own copy fresh */
+var evBusy=false,viewsDone=false;
+async function kidEvents(){if(C.role==='kid'||evBusy||typeof db==='undefined'||typeof save!=='function')return;evBusy=true;
+ try{
+  if(!viewsDone){try{await writeKidViews(sb,C,db);viewsDone=true}catch(e){}}
+  var q=await sb.from('kid_events').select('id,child,kind,payload,created_at').eq('household_id',C.hid).is('processed_at',null).order('created_at').limit(500);
+  if(q.error||!q.data||!q.data.length)return;
+  var n=applyEvents(db,q.data);save();if(typeof render==='function')render();
+  clearTimeout(timer);await push();if(dirty)return;
+  await sb.from('kid_events').update({processed_at:new Date().toISOString(),processed_by:C.uid}).in('id',q.data.map(function(e){return e.id})).is('processed_at',null);
+  var who={};q.data.forEach(function(e){who[e.child]=1});
+  if(n)toast('⭐ '+Object.keys(who).map(function(k){return typeof shortFunName==='function'?shortFunName(k):k}).join(' & ')+' did '+n+' routine step'+(n>1?'s':'')+' in CamOS');
+ }catch(e){}finally{evBusy=false}}
+if(C.role!=='kid'){window.addEventListener('load',function(){setTimeout(kidEvents,1500)});setInterval(function(){if(document.visibilityState==='visible')kidEvents()},60000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')kidEvents()})}
+/* kids: what they do on their page is sent as an event (kept on the device while offline) */
+var QK='hq-kid-queue';
+function kidQueue(){try{return JSON.parse(localStorage.getItem(QK)||'[]')}catch(e){return []}}
+async function kidFlush(){var q=kidQueue();if(!q.length)return;try{var r=await sb.from('kid_events').insert(q.map(function(e){return {household_id:C.hid,child:C.child,kind:e.kind,payload:e.payload}}));if(r.error)throw r.error;setItem.call(localStorage,QK,'[]')}catch(e){}}
+function kidSend(kind,payload){var q=kidQueue();q.push({kind:kind,payload:payload});setItem.call(localStorage,QK,JSON.stringify(q.slice(-300)));kidFlush()}
+if(C.role==='kid'){window.addEventListener('online',kidFlush);setInterval(kidFlush,60000);
+ window.addEventListener('load',function(){kidFlush();
+  if(typeof hqFTDone==='function'){var oFT=hqFTDone;hqFTDone=function(n,v){var r=oFT.apply(this,arguments);try{if(n===C.child)kidSend('ft_step',{v:v,sig:ftSig(hqFT(n)),when:typeof nowLocal==='function'?nowLocal():''})}catch(e){}return r}}
+ })}
+/* kids stay in their own view: no grown-up PIN on a kid's account */
+if(C.role==='kid'){var st=document.createElement('style');st.textContent='#kidsUnlock,.hq-kidlock-start,#hqKidFreeBtn,.sidefoot button[onclick="backup()"],[onclick^="edit"],[onclick^="add"],[onclick^="hqFTEdit"],[onclick^="hqFTRemove"],[onclick^="lifeTab"],[onclick^="hqDeductPoints"],[onclick^="openRewards"],[onclick^="hqPhoneMeds"],[onclick^="hqTogglePhone"],[onclick^="go("],[onclick^="hqStepMode"],[onclick^="hqWaterAdd"]{display:none!important}[data-hq-view]{cursor:default!important}';document.head.appendChild(st);
+ /* view-only: only looking, listening, the timer and the First-Then board work on a kid's page */
+ var OK=/^\\s*(waveAvatar|hqSay|hqTimer|hqFTSay|hqFTDone|routinePeriod\\s*=)/;
+ document.addEventListener('click',function(e){var el=e.target&&e.target.closest&&e.target.closest('[onclick]');if(el&&!OK.test(el.getAttribute('onclick')||'')){e.preventDefault();e.stopImmediatePropagation()}},true);
+ new MutationObserver(function(){document.querySelectorAll('[onclick]:not([data-hq-view])').forEach(function(el){if(!OK.test(el.getAttribute('onclick')||''))el.setAttribute('data-hq-view','')})}).observe(document.documentElement,{childList:true,subtree:true});
+ window.addEventListener('load',function(){setTimeout(function(){if(C.child&&typeof window.hqLockKids==='function')window.hqLockKids(C.child)},200)})}
+/* Face ID and sign out live in the Control Panel */
+function account(){var host=document.querySelector('#hqControl .sidefoot')||document.querySelector('.sidefoot');if(!host||document.getElementById('hqAccount'))return;var d=document.createElement('div');d.id='hqAccount';
+ d.innerHTML='<b>Sync</b><span>Signed in as '+String(C.email).replace(/[<>&]/g,'')+'. Changes save for the whole family.</span><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="small" id="hqPk">Set up Face ID</button><button type="button" class="small" id="hqSo">Sign out</button>'+(C.role==='owner'?'<button type="button" class="small" id="hqUp">Update HQ file</button>':'')+'</div>';
+ host.insertBefore(d,host.firstChild);
+ d.querySelector('#hqPk').onclick=async function(){try{var x=await sb.auth.registerPasskey();if(x.error)throw x.error;toast('Face ID is set up.')}catch(e){toast("Couldn't set up Face ID: "+(e.message||'try again'))}};
+ d.querySelector('#hqSo').onclick=async function(){if(dirty)await push();await sb.auth.signOut();location.reload()};
+ var up=d.querySelector('#hqUp');if(up)up.onclick=function(){location.href=location.pathname+'?setup=1'};}
+window.addEventListener('load',function(){setTimeout(account,300);note('Synced')});
+if(C.role==='kid'){var kb=setInterval(function(){var sf=document.querySelector('.sidefoot');if(sf){account();clearInterval(kb)}},500);setTimeout(function(){clearInterval(kb)},10000)}
+})();`;
+
+/* ================= start ================= */
+(async()=>{
+  const {data:{session}}=await sb.auth.getSession();
+  if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+location.search);
+  if(session){
+    if(new URLSearchParams(location.search).get('setup')==='1'){const {data:{user}}=await sb.auth.getUser();await afterSignInSetup(user);}
+    else afterSignIn();
+  }else signInScreen();
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'&&s&&!C)afterSignIn()});
+})();
+async function afterSignInSetup(user){
+  const {data:hids}=await sb.rpc('hq_accept_invites');let hid=hids&&hids[0];if(hid&&typeof hid==='object')hid=Object.values(hid)[0];
+  const {data:mem}=await sb.from('household_members').select('role,child,person').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
+  C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',person:mem?.person||'',email:user.email};
+  history.replaceState(null,'',location.pathname);
+  if(C.role==='owner')setupScreen(true);else openHQ();
+}
+
+})();
+</script>
+</body>
+</html>
