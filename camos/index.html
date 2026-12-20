@@ -42,13 +42,18 @@ const SB_URL='https://edlswiwtimlnyciehcoo.supabase.co', SB_KEY='sb_publishable_
 const ui=document.getElementById('ui');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LAST='camos-link-last', CACHE='camos-app';
+/* CamOS keeps its OWN sign-in, separate from HQ's, so a grown-up signing in to HQ on this
+   browser never knocks Cam out of CamOS. Putting a new CamOS up (?setup=1) uses a third,
+   separate sign-in, so Mum's setup never replaces Cam's either. */
+const SETUP=new URLSearchParams(location.search).get('setup')==='1';
+const STORE_KEY=SETUP?'camos-setup':'camos-auth', OLD_KEY='sb-edlswiwtimlnyciehcoo-auth-token';
 const show=h=>{ui.innerHTML=h};
 const busy=m=>show('<div class="goat" aria-hidden="true">🐐</div><div class="spin" role="status"></div><p class="muted" style="text-align:center">'+esc(m)+'</p>');
 let C=null,starting=false;
 
 /* ---------- open CamOS (online or from this computer's copy) ---------- */
 function launch(html){
-  const link=Object.assign({url:SB_URL,key:SB_KEY,hqUrl:'../hq/'},C);
+  const link=Object.assign({url:SB_URL,key:SB_KEY,hqUrl:'../hq/?camos=1',storageKey:'camos-auth'},C);
   const inject='<script>window.CAMOS_LINK='+JSON.stringify(link).replace(/</g,'\\u003c')+';<\/script>'
     +(window.supabase?'<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>':'');
   const i=html.search(/<head[^>]*>/i);
@@ -63,7 +68,19 @@ async function offline(){
   show('<div class="goat" aria-hidden="true">🐐</div><h1>CamOS needs the internet</h1><p class="muted">The first time, CamOS needs the internet to open. Check the wifi, then try again.</p><button onclick="location.reload()">Try again</button>');
 }
 if(!window.supabase){offline();return}
-const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+let sb=null;
+/* one-off move: if Cam's sign-in is still in the old shared spot, move it into CamOS's own spot */
+async function adoptOldSignIn(){
+  if(SETUP)return;
+  try{if(localStorage.getItem(STORE_KEY)||!localStorage.getItem(OLD_KEY))return;
+    const old=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:false,storageKey:OLD_KEY}});
+    const {data:{session}}=await old.auth.getSession();if(!session)return;
+    const {data:mem}=await old.from('household_members').select('role').eq('user_id',session.user.id);
+    if(!(mem||[]).some(m=>m.role==='kid'))return;   /* a grown-up's HQ sign-in stays where it is */
+    const raw=localStorage.getItem(OLD_KEY);if(!raw)return;
+    localStorage.setItem(STORE_KEY,raw);localStorage.removeItem(OLD_KEY);
+  }catch(_){}
+}
 
 async function appFile(){
   const name='camos.html',path=C.hid+'/'+name;
@@ -94,7 +111,7 @@ async function openCamOS(){
 
 /* ---------- sign in (same accounts as HQ) ---------- */
 function signInScreen(err){
-  show(`<div class="goat" aria-hidden="true">🐐</div><h1>CamOS</h1><p class="muted">A grown-up signs in once on this computer. After that CamOS opens by itself.</p>
+  show(`<div class="goat" aria-hidden="true">🐐</div><h1>CamOS</h1><p class="muted">${SETUP?'Mum signs in here to put a new CamOS up. This doesn\'t change who is signed in to Cam\'s CamOS.':'A grown-up signs in <b>with Cam\'s email</b> once on this computer. After that CamOS opens by itself.'}</p>
   <form class="card" id="ef"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" required><button>Email me a sign-in link</button></form>
   <form class="card" id="lf" hidden><b>Check the email</b><span class="muted">Open the email on a phone, press and hold the link, tap Copy Link, and send it to this computer. Then paste it here.</span><label for="lk">Link from the email</label><input id="lk" type="text" autocapitalize="off" spellcheck="false" required><button>Sign in</button></form>
   ${err?'<p class="err">'+esc(err)+'</p>':''}`);
@@ -110,7 +127,7 @@ async function afterSignIn(setup){
   let hid=hids[0];if(hid&&typeof hid==='object')hid=hid.hq_accept_invites||Object.values(hid)[0];
   const {data:mem}=await sb.from('household_members').select('role,child,person').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
   C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',person:mem?.person||''};
-  if(setup&&C.role==='owner'){setupScreen();return}
+  if(setup){if(C.role==='owner'){setupScreen();return}starting=false;show('<h1>Only Mum can put CamOS up</h1><p class="muted">This account can\'t upload CamOS.</p><button id="bk">Back to CamOS</button>');document.getElementById('bk').onclick=()=>{location.href=location.pathname};return}
   await openCamOS();
 }
 
@@ -119,20 +136,22 @@ function setupScreen(){
   starting=false;
   show(`<div class="goat" aria-hidden="true">🐐</div><h1>Put CamOS up</h1><p class="muted">Only you can do this. It stays private to the household.</p>
   <form class="card" id="uf"><b>CamOS file</b><span class="muted">Choose <b>CamOS Home Edition 5.html</b> (or a newer one).</span><input id="uh" type="file" accept=".html,text/html" required><button>Upload CamOS</button></form>
-  <button class="soft" id="op">Open CamOS without uploading</button>
+  <button class="soft" id="op">Back to CamOS</button>
   <p class="err" id="se"></p>`);
-  document.getElementById('op').onclick=()=>openCamOS();
+  document.getElementById('op').onclick=()=>{location.href=location.pathname};
   document.getElementById('uf').onsubmit=async e=>{e.preventDefault();const f=document.getElementById('uh').files[0];if(!f)return;
     busy('Uploading CamOS');
     try{const text=await f.text();if(!/CAMOS_LINK/.test(text))throw new Error('That file isn\'t the linked CamOS (Home Edition 5 or newer).');
       const r=await sb.storage.from('camos').upload(C.hid+'/camos.html',new Blob([text],{type:'text/html'}),{upsert:true,contentType:'text/html',cacheControl:'0'});if(r.error)throw r.error;
-      history.replaceState(null,'',location.pathname);openCamOS()}
+      starting=false;show('<div class="goat" aria-hidden="true">🐐</div><h1>CamOS is up ✅</h1><p class="muted">Cam gets the new CamOS next time it opens. You\'re still signed out of Cam\'s CamOS on this computer, so nothing changes for him here.</p><button id="bk">Open CamOS</button>');document.getElementById('bk').onclick=()=>{location.href=location.pathname}}
     catch(err){setupScreen();document.getElementById('se').textContent='Upload failed: '+(err.message||err)}};
 }
 
 /* ---------- start ---------- */
 (async()=>{
-  const setup=new URLSearchParams(location.search).get('setup')==='1';
+  const setup=SETUP;
+  await adoptOldSignIn();
+  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:STORE_KEY}});
   let session=null;try{({data:{session}}=await sb.auth.getSession())}catch(_){}
   if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+location.search);
   if(session)afterSignIn(setup);
