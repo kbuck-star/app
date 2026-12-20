@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CamOS</title>
+<meta name="theme-color" content="#3f7d22">
+<link rel="icon" type="image/png" href="../hq/icon-192.png">
+<style>
+:root{color-scheme:light;--ink:#2b2a24;--muted:#6b685c;--paper:#f6f2e7;--card:#fffdf7;--line:#e2dccb;--accent:#3f7d22;--accent-ink:#fff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--paper);color:var(--ink);font:18px/1.5 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+.box{width:100%;max-width:440px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:30px;line-height:1.15;font-weight:700}
+p{margin:0}
+.muted{color:var(--muted);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+label{font-size:15px;font-weight:600;color:var(--muted)}
+input[type=email],input[type=text]{width:100%;height:52px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:0 16px;font:inherit}
+button{min-height:52px;border-radius:12px;border:none;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:600;padding:0 20px;cursor:pointer}
+button.soft{background:#ebe5d4;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid #1f5fa8;outline-offset:2px}
+.err{color:#9b2c1a;font-size:15px}
+[hidden]{display:none!important}
+.goat{font-size:64px;text-align:center;line-height:1}
+.spin{width:32px;height:32px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:s 1s linear infinite;margin:0 auto}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<main class="box" id="ui" aria-live="polite">
+  <div class="goat" aria-hidden="true">🐐</div><div class="spin" role="status" aria-label="Starting CamOS"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+/* CamOS loader. Nothing personal lives in this file: after sign-in (the same sign-in as HQ),
+   CamOS itself loads from the household's private store. A copy is kept on this computer
+   so CamOS still opens when the internet is off. */
+const SB_URL='https://edlswiwtimlnyciehcoo.supabase.co', SB_KEY='sb_publishable_dus2dBZpWLbo-OPsVRS2vQ_APNhNWNx';
+const ui=document.getElementById('ui');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LAST='camos-link-last', CACHE='camos-app';
+const show=h=>{ui.innerHTML=h};
+const busy=m=>show('<div class="goat" aria-hidden="true">🐐</div><div class="spin" role="status"></div><p class="muted" style="text-align:center">'+esc(m)+'</p>');
+let C=null,starting=false;
+
+/* ---------- open CamOS (online or from this computer's copy) ---------- */
+function launch(html){
+  const link=Object.assign({url:SB_URL,key:SB_KEY,hqUrl:'../hq/'},C);
+  const inject='<script>window.CAMOS_LINK='+JSON.stringify(link).replace(/</g,'\\u003c')+';<\/script>'
+    +(window.supabase?'<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script>':'');
+  const i=html.search(/<head[^>]*>/i);
+  if(i>=0){const j=html.indexOf('>',i)+1;html=html.slice(0,j)+inject+html.slice(j)}else html=inject+html;
+  document.open();document.write(html);document.close();
+}
+async function cached(){try{const c=await caches.open(CACHE);for(const k of await c.keys()){const r=await c.match(k);if(r)return await r.text()}}catch(_){}return null}
+async function offline(){
+  let last=null;try{last=JSON.parse(localStorage.getItem(LAST)||'null')}catch(_){}
+  const html=last&&await cached();
+  if(html){C=last;launch(html);return}
+  show('<div class="goat" aria-hidden="true">🐐</div><h1>CamOS needs the internet</h1><p class="muted">The first time, CamOS needs the internet to open. Check the wifi, then try again.</p><button onclick="location.reload()">Try again</button>');
+}
+if(!window.supabase){offline();return}
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+
+async function appFile(){
+  const name='camos.html',path=C.hid+'/'+name;
+  const {data:list,error:le}=await sb.storage.from('camos').list(C.hid,{search:name});if(le)throw le;
+  const meta=(list||[]).find(f=>f.name===name);if(!meta)return null;
+  const stamp=meta.updated_at||meta.created_at||'';
+  let cache=null;try{cache=await caches.open(CACHE)}catch(_){}
+  const ck=new Request(location.origin+'/__camos/'+encodeURIComponent(stamp));
+  if(cache){const hit=await cache.match(ck);if(hit)return await hit.text()}
+  busy('Getting the newest CamOS');
+  const {data:blob,error}=await sb.storage.from('camos').download(path);if(error)throw error;
+  const text=await blob.text();
+  if(cache){try{for(const k of await cache.keys())await cache.delete(k);await cache.put(ck,new Response(text,{headers:{'Content-Type':'text/html'}}))}catch(_){}}
+  return text;
+}
+async function openCamOS(){
+  busy('Starting CamOS');
+  let html=null;
+  try{html=await appFile()}catch(e){if(!navigator.onLine){offline();return}html=await cached()}
+  if(!html){
+    starting=false;
+    if(C.role==='owner'){setupScreen();return}
+    show('<div class="goat" aria-hidden="true">🐐</div><h1>CamOS isn\'t ready yet</h1><p class="muted">Mum is still setting it up. Try again soon.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>openCamOS();return;
+  }
+  try{localStorage.setItem(LAST,JSON.stringify(C))}catch(_){}
+  launch(html);
+}
+
+/* ---------- sign in (same accounts as HQ) ---------- */
+function signInScreen(err){
+  show(`<div class="goat" aria-hidden="true">🐐</div><h1>CamOS</h1><p class="muted">A grown-up signs in once on this computer. After that CamOS opens by itself.</p>
+  <form class="card" id="ef"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" required><button>Email me a sign-in link</button></form>
+  <form class="card" id="lf" hidden><b>Check the email</b><span class="muted">Open the email on a phone, press and hold the link, tap Copy Link, and send it to this computer. Then paste it here.</span><label for="lk">Link from the email</label><input id="lk" type="text" autocapitalize="off" spellcheck="false" required><button>Sign in</button></form>
+  ${err?'<p class="err">'+esc(err)+'</p>':''}`);
+  document.getElementById('ef').onsubmit=async e=>{e.preventDefault();const email=document.getElementById('em').value.trim();const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}});if(error){signInScreen('Could not send the email: '+error.message);return}document.getElementById('lf').hidden=false;document.getElementById('lk').focus()};
+  document.getElementById('lf').onsubmit=async e=>{e.preventDefault();const raw=document.getElementById('lk').value.trim();try{const u=new URL(raw);const th=u.searchParams.get('token')||u.searchParams.get('token_hash');if(!th)throw 0;const {error}=await sb.auth.verifyOtp({token_hash:th,type:u.searchParams.get('type')||'magiclink'});if(error)throw error;await afterSignIn()}catch(_){signInScreen("That link didn't work. Links expire after an hour, so ask for a new one.")}};
+}
+async function afterSignIn(setup){
+  if(starting)return;starting=true;
+  const {data:{user}}=await sb.auth.getUser();if(!user){starting=false;if(!navigator.onLine){offline();return}signInScreen();return}
+  busy('Starting CamOS');
+  const {data:hids,error}=await sb.rpc('hq_accept_invites');
+  if(error||!hids||!hids.length){starting=false;show(`<h1>Not in the family yet</h1><p class="muted">This account hasn't been added to Bucknall Rollings HQ. Ask Annie to add it.</p><button class="soft" id="so">Sign out</button>`);document.getElementById('so').onclick=async()=>{await sb.auth.signOut();signInScreen()};return}
+  let hid=hids[0];if(hid&&typeof hid==='object')hid=hid.hq_accept_invites||Object.values(hid)[0];
+  const {data:mem}=await sb.from('household_members').select('role,child,person').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
+  C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',person:mem?.person||''};
+  if(setup&&C.role==='owner'){setupScreen();return}
+  await openCamOS();
+}
+
+/* ---------- putting a new CamOS up (Annie only) ---------- */
+function setupScreen(){
+  starting=false;
+  show(`<div class="goat" aria-hidden="true">🐐</div><h1>Put CamOS up</h1><p class="muted">Only you can do this. It stays private to the household.</p>
+  <form class="card" id="uf"><b>CamOS file</b><span class="muted">Choose <b>CamOS Home Edition 5.html</b> (or a newer one).</span><input id="uh" type="file" accept=".html,text/html" required><button>Upload CamOS</button></form>
+  <button class="soft" id="op">Open CamOS without uploading</button>
+  <p class="err" id="se"></p>`);
+  document.getElementById('op').onclick=()=>openCamOS();
+  document.getElementById('uf').onsubmit=async e=>{e.preventDefault();const f=document.getElementById('uh').files[0];if(!f)return;
+    busy('Uploading CamOS');
+    try{const text=await f.text();if(!/CAMOS_LINK/.test(text))throw new Error('That file isn\'t the linked CamOS (Home Edition 5 or newer).');
+      const r=await sb.storage.from('camos').upload(C.hid+'/camos.html',new Blob([text],{type:'text/html'}),{upsert:true,contentType:'text/html',cacheControl:'0'});if(r.error)throw r.error;
+      history.replaceState(null,'',location.pathname);openCamOS()}
+    catch(err){setupScreen();document.getElementById('se').textContent='Upload failed: '+(err.message||err)}};
+}
+
+/* ---------- start ---------- */
+(async()=>{
+  const setup=new URLSearchParams(location.search).get('setup')==='1';
+  let session=null;try{({data:{session}}=await sb.auth.getSession())}catch(_){}
+  if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+location.search);
+  if(session)afterSignIn(setup);
+  else if(!navigator.onLine)offline();
+  else signInScreen();
+  sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'&&s&&!C)afterSignIn(setup)});
+})();
+})();
+</script>
+</body>
+</html>
