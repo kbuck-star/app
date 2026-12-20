@@ -43,8 +43,16 @@ button:focus-visible,input:focus-visible{outline:3px solid #1f5fa8;outline-offse
    Grown-ups get the full HQ. Kids get a cut-down copy with no records in it. */
 const SB_URL='https://edlswiwtimlnyciehcoo.supabase.co', SB_KEY='sb_publishable_dus2dBZpWLbo-OPsVRS2vQ_APNhNWNx';
 const KEY='care-and-home-v1';
+/* ?camos=1 is Cam's "My HQ" inside CamOS. It uses CamOS's own sign-in (never a grown-up's HQ
+   sign-in on this browser), only opens for a kid account, and keeps its saved copy apart from
+   the grown-ups' HQ on this browser. */
+const CAMOS=new URLSearchParams(location.search).get('camos')==='1';
+if(CAMOS){const S=Storage.prototype,g=S.getItem,st=S.setItem,rm=S.removeItem,
+  k=function(o,x){x=String(x);return o===localStorage&&x.indexOf('camos-auth')!==0?'camos:'+x:x};
+  S.getItem=function(x){return g.call(this,k(this,x))};S.setItem=function(x,v){return st.call(this,k(this,x),v)};S.removeItem=function(x){return rm.call(this,k(this,x))}}
+const AUTH=Object.assign({persistSession:true,autoRefreshToken:true,experimental:{passkey:true}},CAMOS?{storageKey:'camos-auth'}:{});
 if(!window.supabase){document.getElementById('ui').innerHTML='<h1>Can\'t reach HQ</h1><p class="muted">Check you\'re online, then try again.</p><button onclick="location.reload()">Try again</button>';throw new Error('offline')}
-const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}});
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:AUTH});
 const ui=document.getElementById('ui');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let C=null;   /* {hid,uid,role,child,email} */
@@ -192,6 +200,7 @@ async function appFile(){
 }
 
 async function openHQ(){
+  if(CAMOS&&C.role!=='kid'){starting=false;show('<h1>My HQ is for Cam</h1><p class="muted">This only opens when Cam is signed in to CamOS.</p>');return}
   busy('Opening HQ');
   let remote=null;try{remote=await remoteRow(sb,C)}catch(_){}
   /* a different person signed in on this device: start clean */
@@ -216,7 +225,7 @@ async function openHQ(){
     if(C.role==='owner'){setupScreen(!!remote);return}
     starting=false;show('<h1>HQ isn\'t ready yet</h1><p class="muted">Annie is still setting it up. Try again soon.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>openHQ();return;
   }
-  const inject='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script><script>window.HQ_SYNC='+JSON.stringify(Object.assign({url:SB_URL,key:SB_KEY},C))+';<\/script><script>'+SYNC_SRC+'<\/script>';
+  const inject='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script><script>window.HQ_SYNC='+JSON.stringify(Object.assign({url:SB_URL,key:SB_KEY},C,CAMOS?{storageKey:'camos-auth',camos:true}:{}))+';<\/script><script>'+SYNC_SRC+'<\/script>';
   const i=html.search(/<head[^>]*>/i);
   if(i>=0){const j=html.indexOf('>',i)+1;html=html.slice(0,j)+inject+html.slice(j)}else html=inject+html;
   document.open();document.write(html);document.close();
@@ -264,7 +273,7 @@ function setupScreen(hasData){
 /* ================= sync code that runs inside HQ ================= */
 const SYNC_SRC=`(function(){
 var C=window.HQ_SYNC,KEY='care-and-home-v1',KID_KEYS=${JSON.stringify(KID_KEYS)};
-var sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,experimental:{passkey:true}}});
+var sb=window.supabase.createClient(C.url,C.key,{auth:Object.assign({persistSession:true,autoRefreshToken:true,experimental:{passkey:true}},C.storageKey?{storageKey:C.storageKey}:{})});
 var canon=${canon.toString()};var emptyLike=${emptyLike.toString()};var kidCopy=${kidCopy.toString()};var onlyKid=${onlyKid.toString()};
 var merge3=${merge3.toString()};var mergeArr=${mergeArr.toString()};var remoteRow=${remoteRow.toString()};var writeRemote=${writeRemote.toString()};var sig=${sig.toString()};
 var kidView=${kidView.toString()};var ftSig=${ftSig.toString()};var applyEvents=${applyEvents.toString()};var writeKidViews=${writeKidViews.toString()};
@@ -311,6 +320,7 @@ if(C.role==='kid'){window.addEventListener('online',kidFlush);setInterval(kidFlu
   if(typeof hqFTDone==='function'){var oFT=hqFTDone;hqFTDone=function(n,v){var r=oFT.apply(this,arguments);try{if(n===C.child)kidSend('ft_step',{v:v,sig:ftSig(hqFT(n)),when:typeof nowLocal==='function'?nowLocal():''})}catch(e){}return r}}
  })}
 /* kids stay in their own view: no grown-up PIN on a kid's account */
+if(C.camos){var cs=document.createElement('style');cs.textContent='#hqSo,#hqPk{display:none!important}';document.head.appendChild(cs)}
 if(C.role==='kid'){var st=document.createElement('style');st.textContent='#kidsUnlock,.hq-kidlock-start,#hqKidFreeBtn,.sidefoot button[onclick="backup()"],[onclick^="edit"],[onclick^="add"],[onclick^="hqFTEdit"],[onclick^="hqFTRemove"],[onclick^="lifeTab"],[onclick^="hqDeductPoints"],[onclick^="openRewards"],[onclick^="hqPhoneMeds"],[onclick^="hqTogglePhone"],[onclick^="go("],[onclick^="hqStepMode"],[onclick^="hqWaterAdd"]{display:none!important}[data-hq-view]{cursor:default!important}';document.head.appendChild(st);
  /* view-only: only looking, listening, the timer and the First-Then board work on a kid's page */
  var OK=/^\\s*(waveAvatar|hqSay|hqTimer|hqFTSay|hqFTDone|routinePeriod\\s*=)/;
@@ -332,8 +342,9 @@ if(C.role==='kid'){var kb=setInterval(function(){var sf=document.querySelector('
 (async()=>{
   const {data:{session}}=await sb.auth.getSession();
   if(location.hash.includes('access_token'))history.replaceState(null,'',location.pathname+location.search);
+  if(CAMOS&&!session){show('<h1>My HQ</h1><p class="muted">Cam needs to sign in to CamOS again. Press Back to CamOS.</p>');return}
   if(session){
-    if(new URLSearchParams(location.search).get('setup')==='1'){const {data:{user}}=await sb.auth.getUser();await afterSignInSetup(user);}
+    if(!CAMOS&&new URLSearchParams(location.search).get('setup')==='1'){const {data:{user}}=await sb.auth.getUser();await afterSignInSetup(user);}
     else afterSignIn();
   }else signInScreen();
   sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'&&s&&!C)afterSignIn()});
