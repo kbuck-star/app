@@ -65,8 +65,8 @@ function applyFamilyEvents(H,evs){
   for(const k of ['routineChecks','points','shopping','homeTasks','wallMeals'])if(!Array.isArray(db[k]))db[k]=[];
   const put=(k,x)=>{if(!db[k].some(y=>y.id===x.id))db[k].push(x)};
   let n=0;
-  for(const e of evs){const p=e.payload||{},eid='w-'+e.id,at=H.local(e.created_at);
-    if(!okId(e.id)||!FAMILY_KINDS.includes(e.kind))continue;
+  for(const e of evs){if(!okId(e.id)||!FAMILY_KINDS.includes(e.kind)||!e.created_at)continue;
+    const p=e.payload||{},eid='w-'+e.id,at=H.local(e.created_at);
     if(e.kind==='chore_done'||e.kind==='chore_undo'){
       if(!okDate(p.date))continue;const want=e.kind==='chore_done',kind=String(p.job||'').slice(0,2),id=String(p.job||'').slice(2),when=at.slice(0,10)===p.date?at:p.date+'T12:00';
       if(kind==='r-'){const r=list(db.routines).find(x=>x.id===id);if(!r)continue;
