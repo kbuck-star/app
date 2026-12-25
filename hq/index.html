@@ -167,6 +167,8 @@ function signInScreen(err){
   document.getElementById('pf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');if(b.disabled)return;b.disabled=true;b.textContent='Signing in…';const {error}=await sb.auth.signInWithPassword({email:document.getElementById('pe').value.trim(),password:document.getElementById('pw').value});if(error){signInScreen(navigator.onLine?"That email and password didn't match. Check them and try again.":"You're not online. Connect to the internet and try again.");return}await afterSignIn()};
 }
 
+/* the family iPad's own account is for the family wall only */
+function familyOnly(){starting=false;C=null;show('<h1>This sign-in is for the iPad</h1><p class="muted">The family iPad\'s account opens the family wall, not HQ. Sign in with your own email instead.</p><button class="soft" id="so">Sign out</button>');document.getElementById('so').onclick=async()=>{await sb.auth.signOut();signInScreen()}}
 let starting=false;
 async function afterSignIn(){
   if(starting)return;starting=true;
@@ -177,6 +179,7 @@ async function afterSignIn(){
   let hid=hids[0];if(hid&&typeof hid==='object')hid=hid.hq_accept_invites||Object.values(hid)[0];
   const {data:mem}=await sb.from('household_members').select('role,child,person').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
   C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',person:mem?.person||'',email:user.email};
+  if(C.role==='family'){familyOnly();return}
   await openHQ();
 }
 
@@ -365,6 +368,7 @@ async function afterSignInSetup(user){
   const {data:hids}=await sb.rpc('hq_accept_invites');let hid=hids&&hids[0];if(hid&&typeof hid==='object')hid=Object.values(hid)[0];
   const {data:mem}=await sb.from('household_members').select('role,child,person').eq('household_id',hid).eq('user_id',user.id).maybeSingle();
   C={hid,uid:user.id,role:mem?.role||'member',child:mem?.child||'',person:mem?.person||'',email:user.email};
+  if(C.role==='family'){familyOnly();return}
   history.replaceState(null,'',location.pathname);
   if(C.role==='owner')setupScreen(true);else openHQ();
 }

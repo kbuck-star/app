@@ -1,0 +1,15 @@
+const test=require('node:test'),eq=require('node:assert').deepStrictEqual,M=require('../family/model.js');
+const T='2027-02-02',V={people:[{id:'a',name:'A'}],jobs:[{id:'j',person:'a',title:'Bed',done:[]},{id:'m',person:'a',title:'Bins',days:[1],done:[]}],points:{a:5},shopping:[{id:'s',name:'Milk',done:false}],meals:{},
+ moves:{a:[{date:'2027-01-29',to:'Home'},{date:'2027-02-05',time:'17:00',to:'Nan'}]},events:[{date:T,time:'15:00',title:'B'},{date:T,time:'09:30',title:'A'},{date:T,time:'',title:'All'}]};
+const done={id:'1',kind:'chore_done',payload:{job:'j',date:T}};
+test('a repeated tick gives one point',()=>{const r=M.applyEvents(V,[done,done]);eq(r.points.a,6);eq(r.jobs[0].done,[T])});
+test('tick already in the view gives no extra point',()=>{const v=M.applyEvents(V,[done]);eq(M.applyEvents(v,[done]),v)});
+test('undo takes the point back',()=>eq(M.applyEvents(V,[done,{kind:'chore_undo',payload:{job:'j',date:T}}]).points.a,5));
+test('the view itself is not changed',()=>eq(V.points.a,5));
+test('shopping and meals',()=>{const r=M.applyEvents(V,[{kind:'shop_add',payload:{id:'x',name:'Eggs'}},{kind:'shop_add',payload:{id:'x',name:'Eggs'}},{kind:'shop_tick',payload:{id:'s',done:true}},{kind:'shop_clear',payload:{ids:['s']}},{kind:'meal_set',payload:{date:T,meal:'Pie'}}]);eq(r.shopping,[{id:'x',name:'Eggs',done:false}]);eq(r.meals[T],'Pie')});
+test('unknown events and empty views are harmless',()=>eq(M.applyEvents(null,[{kind:'zzz'},done]).jobs,[]));
+test('jobs follow their days',()=>{eq(M.jobsOn(V,T).length,1);eq(M.jobsOn(V,'2027-02-01').length,2)});
+test('next up skips what has passed',()=>{eq(M.nextUp(V,T,462).title,'A');eq(M.nextUp(V,T,571).title,'B');eq(M.nextUp(V,T,901),null)});
+test('sleeps to the next house, including the day itself',()=>{eq(M.between(T,M.nextMove(V,'a',T).date),3);eq(M.nextMove(V,'a','2027-02-05',600).to,'Nan');eq(M.nextMove(V,'a','2027-02-05',1100),null);eq(M.houseOn(V,'a',T),'Home')});
+test('dates cross months, years and daylight saving',()=>{eq(M.add('2026-12-31',1),'2027-01-01');eq(M.between('2026-09-30','2026-10-10'),10);eq(M.monday('2027-02-07'),'2027-02-01')});
+test('times read naturally',()=>eq(['00:05','12:00','17:30',''].map(M.clock),['12:05 am','12:00 pm','5:30 pm','All day']));

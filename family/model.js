@@ -1,0 +1,60 @@
+/* Family wall: the rules, with no screen and no network, so they can be tested on their own.
+
+   The view is a trimmed copy that HQ writes. It never holds health records, plans or money.
+   { people:[{id,name,kind:'kid'|'grown'}],
+     events:[{id,date:'2027-02-02',time:'09:30'|'',title,person:id|'',note}],
+     moves:{personId:[{date,to,home:true|false}]},          next house changes, in date order
+     jobs:[{id,person,title,part:'Morning'|'',days:[0-6]|null,done:['2027-02-02']}],
+     points:{personId:27}, goals:{personId:{at:50,label}},
+     meals:{'2027-02-02':'Tacos'}, ideas:[{title,needs:[]}],
+     shopping:[{id,name,done}], countdowns:[{date,title}], place:{lat,lon} }
+
+   Taps are events: {id,kind,payload,created_at}. applyEvents lays the ones HQ has not picked up
+   yet over the view. Applying the same event twice must change nothing. */
+(function(root){
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const day=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
+const add=(k,n)=>{const d=day(k);d.setDate(d.getDate()+n);return key(d)};
+const between=(a,b)=>Math.round((day(b)-day(a))/864e5);
+const monday=k=>add(k,-((day(k).getDay()+6)%7));
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const clock=t=>{if(!t)return 'All day';const[h,m]=t.split(':').map(Number);return (h%12||12)+':'+pad(m)+(h<12?' am':' pm')};
+const list=x=>Array.isArray(x)?x:[];
+
+function blank(v){v=v&&typeof v==='object'?v:{};return Object.assign({},v,{people:list(v.people),events:list(v.events),moves:v.moves||{},jobs:list(v.jobs),points:v.points||{},goals:v.goals||{},meals:v.meals||{},ideas:list(v.ideas),shopping:list(v.shopping),countdowns:list(v.countdowns)})}
+
+function applyEvents(view,evs){
+  const v=JSON.parse(JSON.stringify(blank(view)));
+  for(const e of evs){const p=e.payload||{};
+    if(e.kind==='chore_done'||e.kind==='chore_undo'){
+      const j=v.jobs.find(x=>x.id===p.job);if(!j||!p.date)continue;
+      j.done=list(j.done);const was=j.done.includes(p.date),want=e.kind==='chore_done';
+      if(was===want)continue;
+      j.done=want?[...j.done,p.date]:j.done.filter(x=>x!==p.date);
+      if(j.person in v.points)v.points[j.person]=Math.max(0,v.points[j.person]+(want?1:-1));
+    }else if(e.kind==='shop_add'){
+      if(p.id&&p.name&&!v.shopping.some(x=>x.id===p.id))v.shopping.unshift({id:p.id,name:String(p.name),done:false});
+    }else if(e.kind==='shop_tick'){
+      const x=v.shopping.find(x=>x.id===p.id);if(x)x.done=!!p.done;
+    }else if(e.kind==='shop_clear'){
+      v.shopping=v.shopping.filter(x=>!list(p.ids).includes(x.id));
+    }else if(e.kind==='meal_set'){
+      if(p.date)v.meals[p.date]=String(p.meal||'');
+    }
+  }
+  return v;
+}
+const eventsOn=(v,k)=>v.events.filter(e=>e.date===k).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+const jobsOn=(v,k,p)=>v.jobs.filter(j=>(!p||j.person===p)&&(!j.days||j.days.includes(day(k).getDay())));
+const isDone=(j,k)=>list(j.done).includes(k);
+/* the next change of house: today's counts until it is over */
+function nextMove(v,p,k,now){return list(v.moves[p]).filter(m=>m.date>k||(m.date===k&&(!m.time||now==null||mins(m.time)>now))).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0]||null}
+function houseOn(v,p,k){const m=list(v.moves[p]).filter(m=>m.date<=k).sort((a,b)=>a.date.localeCompare(b.date)).pop();return m?m.to:''}
+const nextUp=(v,k,now)=>eventsOn(v,k).find(e=>e.time&&mins(e.time)>=now)||null;
+const sleeps=n=>n<=0?'Today':n+(n===1?' sleep':' sleeps');
+const until=m=>m<1?'Now':m<60?'In '+m+' min':'In '+Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
+
+const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,isDone,nextMove,houseOn,nextUp,sleeps,until};
+if(typeof module==='object'&&module.exports)module.exports=M;else root.Model=M;
+})(typeof self!=='undefined'?self:this);
