@@ -224,7 +224,7 @@ async function openHQ(){
     if(C.role==='owner'){setupScreen(!!remote);return}
     starting=false;show('<h1>HQ isn\'t ready yet</h1><p class="muted">Annie is still setting it up. Try again soon.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>openHQ();return;
   }
-  const inject='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script><script>window.HQ_SYNC='+JSON.stringify(Object.assign({url:SB_URL,key:SB_KEY},C,CAMOS?{storageKey:'camos-auth',camos:true}:{}))+';<\/script><script>'+SYNC_SRC+'<\/script>';
+  const inject='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script><script>window.HQ_SYNC='+JSON.stringify(Object.assign({url:SB_URL,key:SB_KEY},C,CAMOS?{storageKey:'camos-auth',camos:true}:{}))+';<\/script><script>'+SYNC_SRC+'<\/script>'+(C.role==='kid'?'':'<script src="family-sync.js"><\/script>');
   const i=html.search(/<head[^>]*>/i);
   if(i>=0){const j=html.indexOf('>',i)+1;html=html.slice(0,j)+inject+html.slice(j)}else html=inject+html;
   document.open();document.write(html);document.close();
@@ -295,6 +295,7 @@ async function push(){if(C.role==='kid'){dirty=false;return}if(pushing){clearTim
 async function check(){if(dirty||pushing||document.visibilityState!=='visible')return;try{var r=await remoteRow(sb,C);if(r&&r.at!==(localStorage.getItem('hq-sync-at')||'')){toast('New changes from the family. Refreshing…');setTimeout(function(){location.reload()},1200)}}catch(e){}}
 document.addEventListener('visibilitychange',check);setInterval(check,60000);
 window.addEventListener('pagehide',function(){if(dirty)push()});
+window.HQ_LINK={sb:sb,C:C,push:push,dirty:function(){return dirty},toast:toast}; /* for family-sync.js */
 /* grown-ups: bring in what the kids did (routine steps in CamOS, board ticks) and keep each kid's own copy fresh */
 var evBusy=false,viewsDone=false;
 async function kidEvents(){if(C.role==='kid'||evBusy||typeof db==='undefined'||typeof save!=='function')return;evBusy=true;

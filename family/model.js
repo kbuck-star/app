@@ -3,8 +3,8 @@
    The view is a trimmed copy that HQ writes. It never holds health records, plans or money.
    { people:[{id,name,kind:'kid'|'grown'}],
      events:[{id,date:'2027-02-02',time:'09:30'|'',title,person:id|'',note}],
-     moves:{personId:[{date,to,home:true|false}]},          next house changes, in date order
-     jobs:[{id,person,title,part:'Morning'|'',days:[0-6]|null,done:['2027-02-02']}],
+     moves:{personId:[{date,time,to,home:true|false}]},          next house changes, in date order
+     jobs:[{id,person,title,part:'Morning'|'Evening'|'',award:1,days:[0-6]|null,done:['2027-02-02']}],
      points:{personId:27}, goals:{personId:{at:50,label}},
      meals:{'2027-02-02':'Tacos'}, ideas:[{title,needs:[]}],
      shopping:[{id,name,done}], countdowns:[{date,title}], place:{lat,lon} }
@@ -32,7 +32,7 @@ function applyEvents(view,evs){
       j.done=list(j.done);const was=j.done.includes(p.date),want=e.kind==='chore_done';
       if(was===want)continue;
       j.done=want?[...j.done,p.date]:j.done.filter(x=>x!==p.date);
-      if(j.person in v.points)v.points[j.person]=Math.max(0,v.points[j.person]+(want?1:-1));
+      if(j.person in v.points)v.points[j.person]=Math.max(0,v.points[j.person]+(want?1:-1)*(j.award??1));
     }else if(e.kind==='shop_add'){
       if(p.id&&p.name&&!v.shopping.some(x=>x.id===p.id))v.shopping.unshift({id:p.id,name:String(p.name),done:false});
     }else if(e.kind==='shop_tick'){
@@ -46,7 +46,10 @@ function applyEvents(view,evs){
   return v;
 }
 const eventsOn=(v,k)=>v.events.filter(e=>e.date===k).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
-const jobsOn=(v,k,p)=>v.jobs.filter(j=>(!p||j.person===p)&&(!j.days||j.days.includes(day(k).getDay())));
+/* morning and evening steps show in their half of the day (2 pm is the change-over) */
+const jobsOn=(v,k,p,now)=>v.jobs.filter(j=>(!p||j.person===p)&&(!j.days||j.days.includes(day(k).getDay()))&&(now==null||!j.part||(j.part==='Morning')===(now<840))&&!(now!=null&&away(v,j.person,k,now)));
+/* at the other house right now */
+function away(v,p,k,now){const m=list(v.moves[p]).filter(m=>m.date<k||(m.date===k&&mins(m.time||'00:00')<=now)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).pop();return !!m&&m.home===false}
 const isDone=(j,k)=>list(j.done).includes(k);
 /* the next change of house: today's counts until it is over */
 function nextMove(v,p,k,now){return list(v.moves[p]).filter(m=>m.date>k||(m.date===k&&(!m.time||now==null||mins(m.time)>now))).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0]||null}
@@ -55,6 +58,6 @@ const nextUp=(v,k,now)=>eventsOn(v,k).find(e=>e.time&&mins(e.time)>=now)||null;
 const sleeps=n=>n<=0?'Today':n+(n===1?' sleep':' sleeps');
 const until=m=>m<1?'Now':m<60?'In '+m+' min':'In '+Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
 
-const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,isDone,nextMove,houseOn,nextUp,sleeps,until};
+const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,isDone,nextMove,houseOn,nextUp,sleeps,until};
 if(typeof module==='object'&&module.exports)module.exports=M;else root.Model=M;
 })(typeof self!=='undefined'?self:this);
