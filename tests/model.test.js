@@ -13,3 +13,7 @@ test('next up skips what has passed',()=>{eq(M.nextUp(V,T,462).title,'A');eq(M.n
 test('sleeps to the next house, including the day itself',()=>{eq(M.between(T,M.nextMove(V,'a',T).date),3);eq(M.nextMove(V,'a','2027-02-05',600).to,'Nan');eq(M.nextMove(V,'a','2027-02-05',1100),null);eq(M.houseOn(V,'a',T),'Home')});
 test('dates cross months, years and daylight saving',()=>{eq(M.add('2026-12-31',1),'2027-01-01');eq(M.between('2026-09-30','2026-10-10'),10);eq(M.monday('2027-02-07'),'2027-02-01')});
 test('times read naturally',()=>eq(['00:05','12:00','17:30',''].map(M.clock),['12:05 am','12:00 pm','5:30 pm','All day']));
+
+test('a to-do changed on the iPad shows straight away',()=>{const assert=require('node:assert'),M=require('../family/model.js'),v={people:[{id:'k'}],jobs:[{id:'q-1',person:'k',title:'Old',when:'day',done:[]}],points:{}};
+  const r=M.applyEvents(v,[{kind:'todo_save',payload:{job:'q-1',person:'k',title:'New',when:'day'}},{kind:'todo_save',payload:{job:M.todoId('Evening','k','9'),person:'k',title:'Bath',when:'Evening'}}]);
+  assert.deepEqual(r.jobs.map(j=>[j.id,j.title,j.part]),[['q-1','New',''],['r-9','Bath','Evening']]);assert.equal(M.applyEvents(r,[{kind:'todo_remove',payload:{job:'q-1'}}]).jobs.length,1)});

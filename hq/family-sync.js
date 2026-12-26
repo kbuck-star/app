@@ -4,7 +4,7 @@
    The trimmed copy is built from a short list of what IS shared. Anything not named here never leaves HQ:
    no notes, outcomes, locations, reasons, reports, medicines, money, tasks for providers or court. */
 (function(){
-const FAMILY_KINDS=['chore_done','chore_undo','shop_add','shop_tick','shop_clear','meal_set'];
+const FAMILY_KINDS=['chore_done','chore_undo','shop_add','shop_tick','shop_clear','meal_set','todo_save','todo_remove'];
 const THERAPY={'Speech pathology':'Speech therapy'},PLAIN={'Work shift':'Work','RDO / leave':'Day off'},AS_WRITTEN=['School','Social / family time','Support / carer'];
 const MEALS=['Spaghetti bolognese','Tacos','Chicken wraps','Fried rice','Fish and chips','Homemade pizza','Roast chicken','Leftovers'];
 const list=x=>Array.isArray(x)?x:[];
@@ -45,15 +45,18 @@ function familyView(H){
     if(countdowns.every(c=>c.title!==title))countdowns.push({date:d,title});if(!x.countdown)events.push({id:'occ-'+x.id+'-'+d,date:d,time:'',title,person:'',note:''})}}
   for(const x of list(db.profileCountdowns))if(x.date>=t&&kids.includes(x.person))countdowns.push({date:x.date,title:x.title});
   const jobs=[];
-  for(const r of list(db.routines))jobs.push({id:'r-'+r.id,person:r.person,title:r.title,part:r.period,award:r.food?0:1,done:list(db.routineChecks).filter(c=>c.step===r.id&&c.date===t).length?[t]:[]});
-  for(const q of list(db.quests))if(q.frequency!=='repeat')jobs.push({id:'q-'+q.id,person:q.person,title:q.title,part:'',award:Number(q.award)||1,done:list(db.points).some(p=>p.quest===q.id&&p.amount>0&&String(p.when).startsWith(t))?[t]:[]});
+  for(const r of list(db.routines))jobs.push({id:'r-'+r.id,person:r.person,title:r.title,part:r.period,when:r.period,award:r.food?0:1,done:list(db.routineChecks).filter(c=>c.step===r.id&&c.date===t).length?[t]:[]});
+  for(const q of list(db.quests))if(q.frequency!=='repeat')jobs.push({id:'q-'+q.id,person:q.person,title:q.title,part:'',when:'day',award:Number(q.award)||1,done:list(db.points).some(p=>p.quest===q.id&&p.amount>0&&String(p.when).startsWith(t))?[t]:[]});
   for(const x of list(db.homeTasks)){const done=H.taskDone(x),doneToday=done&&String(x.updated||'').startsWith(t);if(done&&!doneToday||x.due&&x.due.slice(0,10)>t)continue;
-    for(const n of H.taskOwners(x))if(people.some(p=>p.id===n))jobs.push({id:'t-'+x.id+'-'+n,person:n,title:x.title,part:'',award:0,done:done?[t]:[]})}
+    for(const n of H.taskOwners(x))if(people.some(p=>p.id===n))jobs.push({id:'t-'+x.id+'-'+n,person:n,title:x.title,part:'',when:'once',award:0,done:done?[t]:[]})}
   const points={},goals={};
   for(const n of kids){points[n]=H.balance(n);const g=H.reward(n);if(g&&g.threshold>0)goals[n]={at:g.threshold,label:g.title}}
+  /* what each bobblehead says when tapped: HQ's own lines */
+  const says={},voices={},src=H.says?H.says():{};
+  for(const p of people){const l=list(src.says&&src.says[p.id]).filter(x=>typeof x==='string').slice(0,60);if(l.length)says[p.id]=l;const v=src.voices&&src.voices[p.id];if(Array.isArray(v))voices[p.id]=v}
   const meals={},past=[];
   for(const m of list(db.wallMeals)){if(m.date>=day(t0-14*DAY))meals[m.date]=m.title;if(!past.includes(m.title))past.push(m.title)}
-  return {v:1,people,events:events.sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time)),moves,jobs,points,goals,meals,
+  return {v:1,people,events:events.sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time)),moves,jobs,points,goals,meals,says,voices,
     ideas:[...new Set([...past.slice(-20).reverse(),...MEALS])].map(title=>({title,needs:[]})),
     shopping:list(db.shopping).map(x=>({id:x.id,name:x.title,done:!!x.done})),countdowns:countdowns.sort((x,y)=>x.date.localeCompare(y.date)).slice(0,8)};
 }
@@ -80,6 +83,20 @@ function applyFamilyEvents(H,evs){
         if(want&&!db.points.some(got)){put('points',{id:eid,person:q.person,when,amount:Number(q.award)||1,label:q.title,quest:id,event:e.id});n++}
         else if(!want)db.points=db.points.filter(x=>!got(x))
       }else if(kind==='t-'){const x=db.homeTasks.find(x=>id===x.id||id.startsWith(x.id+'-'));if(x&&H.taskDone(x)!==want){x.status=want?'Complete':'To do';x.done=want;x.updated=at}}
+    }else if(e.kind==='todo_save'||e.kind==='todo_remove'){
+      const kind=String(p.job||'').slice(0,2),title=txt(p.title,100),who=p.person,save=e.kind==='todo_save';let id=String(p.job||'').slice(2);
+      if(!okId(id)||save&&(!title||!H.people().includes(who)))continue;
+      if(kind==='r-'||kind==='q-'){const k=kind==='r-'?'routines':'quests';if(!Array.isArray(db[k]))db[k]=[];
+        if(!save){db[k]=db[k].filter(x=>x.id!==id);continue}
+        if(kind==='r-'&&!['Morning','Evening'].includes(p.when))continue;
+        const x=db[k].find(x=>x.id===id),set=kind==='r-'?{person:who,title,period:p.when}:{person:who,title};
+        if(x)Object.assign(x,set);else db[k].push(kind==='r-'?{id,...set,symbol:'✓'}:{id,...set,frequency:'daily',award:1})
+      }else if(kind==='t-'){
+        const x=db.homeTasks.find(x=>id===x.id||id.startsWith(x.id+'-')),was=x?id.slice(x.id.length+1):'';
+        if(x){const o=H.taskOwners(x).filter(n=>n!==was&&n!==who);if(save){o.push(who);x.title=title}
+          if(!o.length)db.homeTasks=db.homeTasks.filter(y=>y!==x);else{x.owners=o;x.owner=o.join(' & ')}x.updated=at}
+        else if(save){if(id.endsWith('-'+who))id=id.slice(0,-who.length-1);if(okId(id))db.homeTasks.push({id,title,owners:[who],owner:who,status:'To do',done:false,priority:'Normal',due:'',notes:'',updated:at})}
+      }
     }else if(e.kind==='shop_add'){const name=txt(p.name,160);if(okId(p.id)&&name)put('shopping',{id:p.id,title:name,done:false,created:at})}
     else if(e.kind==='shop_tick'){const x=db.shopping.find(x=>x.id===p.id);if(x&&x.done!==!!p.done){x.done=!!p.done;x.checkedAt=x.done?at:''}}
     else if(e.kind==='shop_clear'){const ids=list(p.ids);db.shopping=db.shopping.filter(x=>!ids.includes(x.id))}
@@ -92,8 +109,14 @@ if(typeof module==='object'&&module.exports){module.exports={familyView,applyFam
 /* ---------- inside HQ ---------- */
 const L=window.HQ_LINK;if(!L||L.C.role==='kid')return;const sb=L.sb,C=L.C;
 /* these are HQ's own functions; they exist once its page has loaded */
-const hq=()=>({get db(){return db},today,parse,iso,dayStart,eventsBetween,slices,occasionsOn,occasionLabel,taskDone,taskOwners,people:familyPeople,short:shortFunName,house:profileHomeLabel,balance:rewardBalance,reward:rewardFor,
+const hq=()=>({get db(){return db},today,parse,iso,dayStart,eventsBetween,slices,occasionsOn,occasionLabel,taskDone,taskOwners,people:familyPeople,short:shortFunName,house:profileHomeLabel,balance:rewardBalance,reward:rewardFor,says:sayings,
   local:s=>{const p=new Intl.DateTimeFormat('sv-SE',{timeZone:TZ,dateStyle:'short',timeStyle:'medium'}).format(new Date(s));return p.replace(' ','T').slice(0,16)}});
+/* the lines are written inside HQ's private page, so they are read from there and never kept in this public file */
+let lines=null;
+function sayings(){if(lines)return lines;lines={};
+  try{const t=[...document.scripts].map(s=>s.src?'':s.textContent).find(s=>s.includes('var SAYS={')&&s.includes('var VOICE={'));if(!t)return lines;
+    const a=t.indexOf('var SAYS='),b=t.indexOf('var last=',a);lines=new Function(t.slice(a,b)+';return {says:SAYS,voices:VOICE}')()}catch(e){lines={}}
+  return lines}
 let busy=false,last='';
 const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]')};
 async function writeView(H){const data=familyView(H),s=JSON.stringify(data);if(s===last)return;
@@ -101,7 +124,7 @@ async function writeView(H){const data=familyView(H),s=JSON.stringify(data);if(s
 async function run(){
   if(busy||document.visibilityState!=='visible')return;busy=true;
   try{const H=hq();
-    const q=typing()?{data:[]}:await sb.from('family_events').select('id,kind,payload,created_at').eq('household_id',C.hid).is('processed_at',null).order('created_at').limit(500);
+    const q=typing()?{data:[]}:await sb.from('family_events').select('id,kind,payload,created_at').eq('household_id',C.hid).in('kind',FAMILY_KINDS).is('processed_at',null).order('created_at').limit(500);
     if(q.error)throw q.error;
     if(q.data.length&&typing()){await writeView(H);return}
     let n=0;
@@ -109,7 +132,7 @@ async function run(){
     /* the new copy goes up before the taps are marked as done, so nothing blinks on the iPad */
     await writeView(H);
     if(q.data.length){const w=await sb.from('family_events').update({processed_at:new Date().toISOString(),processed_by:C.uid}).in('id',q.data.map(e=>e.id)).is('processed_at',null);if(w.error)throw w.error}
-    if(n)L.toast('⭐ '+n+(n>1?' jobs':' job')+' ticked off on the iPad');
+    if(n)L.toast('⭐ '+n+' ticked off on the iPad');
   }catch(e){console.warn('Family wall:',e&&e.message)}finally{busy=false}
 }
 window.addEventListener('load',()=>setTimeout(run,3000));setInterval(run,30000);

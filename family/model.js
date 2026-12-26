@@ -4,7 +4,8 @@
    { people:[{id,name,kind:'kid'|'grown'}],
      events:[{id,date:'2027-02-02',time:'09:30'|'',title,person:id|'',note}],
      moves:{personId:[{date,time,to,home:true|false}]},          next house changes, in date order
-     jobs:[{id,person,title,part:'Morning'|'Evening'|'',award:1,days:[0-6]|null,done:['2027-02-02']}],
+     jobs:[{id,person,title,part:'Morning'|'Evening'|'',when:'Morning'|'Evening'|'day'|'once',award:1,days:[0-6]|null,done:['2027-02-02']}],
+     says:{personId:['…']}, voices:{personId:[rate,pitch]},
      points:{personId:27}, goals:{personId:{at:50,label}},
      meals:{'2027-02-02':'Tacos'}, ideas:[{title,needs:[]}],
      shopping:[{id,name,done}], countdowns:[{date,title}], place:{lat,lon} }
@@ -33,6 +34,11 @@ function applyEvents(view,evs){
       if(was===want)continue;
       j.done=want?[...j.done,p.date]:j.done.filter(x=>x!==p.date);
       if(j.person in v.points)v.points[j.person]=Math.max(0,v.points[j.person]+(want?1:-1)*(j.award??1));
+    }else if(e.kind==='todo_save'){
+      if(!p.job||!p.title||!p.person)continue;const j=v.jobs.find(x=>x.id===p.job),set={person:p.person,title:String(p.title),when:p.when,part:p.when==='Morning'||p.when==='Evening'?p.when:''};
+      if(j)Object.assign(j,set);else v.jobs.push({id:p.job,...set,award:p.when==='once'?0:1,done:[]});
+    }else if(e.kind==='todo_remove'){
+      v.jobs=v.jobs.filter(x=>x.id!==p.job);
     }else if(e.kind==='shop_add'){
       if(p.id&&p.name&&!v.shopping.some(x=>x.id===p.id))v.shopping.unshift({id:p.id,name:String(p.name),done:false});
     }else if(e.kind==='shop_tick'){
@@ -47,9 +53,11 @@ function applyEvents(view,evs){
 }
 const eventsOn=(v,k)=>v.events.filter(e=>e.date===k).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
 /* morning and evening steps show in their half of the day (2 pm is the change-over) */
-const jobsOn=(v,k,p,now)=>v.jobs.filter(j=>(!p||j.person===p)&&(!j.days||j.days.includes(day(k).getDay()))&&(now==null||!j.part||(j.part==='Morning')===(now<840))&&!(now!=null&&away(v,j.person,k,now)));
+const jobsOn=(v,k,p,now)=>v.jobs.filter(j=>(!p||j.person===p)&&(!j.days||j.days.includes(day(k).getDay()))&&(now==null||!j.part||(j.part==='Morning')===(now<840))&&!(now!=null&&j.when!=='once'&&away(v,j.person,k,now)));
 /* at the other house right now */
 function away(v,p,k,now){const m=list(v.moves[p]).filter(m=>m.date<k||(m.date===k&&mins(m.time||'00:00')<=now)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).pop();return !!m&&m.home===false}
+/* how often a to-do comes up also decides where HQ keeps it, and so how its id starts */
+const todoId=(when,person,id)=>when==='once'?'t-'+id+'-'+person:(when==='day'?'q-':'r-')+id;
 const isDone=(j,k)=>list(j.done).includes(k);
 /* the next change of house: today's counts until it is over */
 function nextMove(v,p,k,now){return list(v.moves[p]).filter(m=>m.date>k||(m.date===k&&(!m.time||now==null||mins(m.time)>now))).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0]||null}
@@ -58,6 +66,6 @@ const nextUp=(v,k,now)=>eventsOn(v,k).find(e=>e.time&&mins(e.time)>=now)||null;
 const sleeps=n=>n<=0?'Today':n+(n===1?' sleep':' sleeps');
 const until=m=>m<1?'Now':m<60?'In '+m+' min':'In '+Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
 
-const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,isDone,nextMove,houseOn,nextUp,sleeps,until};
+const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
 if(typeof module==='object'&&module.exports)module.exports=M;else root.Model=M;
 })(typeof self!=='undefined'?self:this);
