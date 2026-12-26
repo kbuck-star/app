@@ -192,3 +192,14 @@ dialog fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
 .bubbles{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
 .bubbles i{position:absolute;border-radius:50%;border:2px solid #6aa9e0;background:#cfe6fb66;opacity:0;animation:rise 1.7s ease-out}
 @keyframes rise{12%{opacity:1}to{opacity:0;transform:translate(var(--dx),var(--up))}}
+
+/* a kid's page: now, next, later */
+.kidpg{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:28px;align-items:start}.kidpg>section{display:grid;gap:12px}
+.kidpg h3{font-size:19px;font-weight:700;margin:0 0 8px}.half{margin-left:auto}.half button{display:flex;align-items:center;gap:8px}.half .i{width:20px;height:20px}
+.board{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.board .job+.job{margin-top:8px}
+.card{width:100%;min-height:232px;border-radius:24px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;border:1.5px solid var(--line);background:#fff}
+.card b{font-size:20px;line-height:1.2;overflow-wrap:anywhere}.card .ico{width:72px;height:72px;background:var(--f)}.card .ico svg{width:42px;height:42px}
+.c-now{border:4px solid var(--d);background:var(--f)}.c-now b{font-size:25px}.c-now .ico{width:88px;height:88px;background:#fff}.c-now .ico svg{width:52px;height:52px}
+.card.empty{border-style:dashed;background:none}.dones{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+@media(max-width:1000px){.kidpg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.board{grid-template-columns:minmax(0,1fr)}.card{min-height:0}.hadd{flex-wrap:wrap}}

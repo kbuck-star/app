@@ -5,7 +5,7 @@ const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturda
 /* setup is signed in to separately, so a grown-up's sign-in never stays on the wall */
 const app=DEMO?null:FamilyApp(SETUP?'family-setup':'family');
 let V=M.blank(),pics={},demo=DEMO?{view:demoView(M),evs:[]}:null,wx=null;
-let S={page:'home',mode:'week',at:0,off:[],draft:'',edit:false,say:null};
+let S={page:'home',mode:'week',at:0,off:[],draft:'',edit:false,say:null,half:''};
 
 /* ---------- small pieces ---------- */
 const now=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()},today=()=>M.key(new Date());
@@ -48,11 +48,18 @@ return `<div class="top"><div style="display:flex;align-items:center;gap:22px;fl
 <section>${dinner()}<button class="box" data-go="todo"><span class="s">To do today</span><span class="left">${V.people.map(p=>{const j=M.jobsOn(V,t,p.id,now());return j.length?`<span>${av(p.id,'sm')}${j.filter(x=>!M.isDone(x,t)).length||'Done'}</span>`:''}).join('')}</span></button>${cds()}</section></div>`},
 
 person(id){const p=person(id);if(!p)return P.home();const t=today(),kid=p.kind==='kid',m=M.nextMove(V,id,t,now()),n=m?M.between(t,m.date):0,mine=M.eventsOn(V,t).filter(e=>e.person===id||!e.person),soon=coming(id).filter(e=>e.date>t).slice(0,4);
-const j=M.jobsOn(V,t,id,now()),left=j.filter(x=>!M.isDone(x,t)),k=j.length-left.length,pts=V.points[id],g=V.goals[id];
-return `<div class="hero ${col(id)}"><div class="who"><button class="tapme${S.say?.id===id?' wig':''}" data-say="${esc(id)}" aria-label="Tap ${esc(p.name)}">${pic(id,'full')}</button>${S.say?.id===id&&S.say.text?`<p class="bubble" role="status" data-n="${S.say.n}">${esc(S.say.text)}</p>`:''}<div class="nm"><h1>${esc(p.name)}</h1><p class="big" style="margin-top:6px">${moveLine(id,'until')}</p></div></div>${m&&n<=7?`<div class="nights">${moon.repeat(n)}${house}</div>`:''}</div>
-<div class="cols"><section><h2>Today</h2>${mine.map(e=>ev(e,!e.person)).join('')||none('Nothing on today')}${soon.length?`<h2 style="margin-top:12px">Next</h2>${soon.map(e=>`<div class="day" style="padding:4px 0;border:0">${dn(e.date)}<div class="pills">${pill(e)}</div></div>`).join('')}`:''}</section>
-<section><h2 class="hadd">${kid?'My to-do list':'To do'}${addBtn(id)}</h2>${j.length?`<div class="steps ${col(id)}">${j.map((x,i)=>`<i class="${i<k?'on':''}"></i>`).join('')}<small>${k} of ${j.length} done</small></div>${left.length?`<p class="s">Do this one now</p>${job(left[0],1)}${left.length>1?`<p class="s">After that</p>${left.slice(1).map(x=>job(x)).join('')}`:''}`:`<div class="box ${col(id)}" style="background:var(--f)"><b>All done!</b></div>`}${j.filter(x=>M.isDone(x,t)).map(x=>job(x)).join('')}`:none(M.away(V,id,t,now())?'Not home today':'Nothing to do right now')}</section>
-<section>${kid&&pts!=null?`<div class="box ${col(id)}" style="background:var(--f)"><span class="s" style="color:var(--d)">My points</span><div class="pts">${pts}</div>${g?`<div class="bar"><div style="width:${Math.max(0,Math.min(100,pts/g.at*100))}%"></div></div><span style="color:var(--d);font-weight:500">${pts<g.at?g.at-pts+' more for ':'Reached: '}${esc(g.label)}</span>`:''}</div>`:''}${cds()}${dinner()}</section></div>`},
+const pts=V.points[id],g=V.goals[id];
+const hero=`<div class="hero ${col(id)}"><div class="who"><button class="tapme${S.say?.id===id?' wig':''}" data-say="${esc(id)}" aria-label="Tap ${esc(p.name)}">${pic(id,'full')}</button>${S.say?.id===id&&S.say.text?`<p class="bubble" role="status" data-n="${S.say.n}">${esc(S.say.text)}</p>`:''}<div class="nm"><h1>${esc(p.name)}</h1><p class="big" style="margin-top:6px">${moveLine(id,'until')}</p></div></div>${m&&n<=7?`<div class="nights">${moon.repeat(n)}${house}</div>`:''}</div>`;
+const day=`<h2>Today</h2>${mine.map(e=>ev(e,!e.person)).join('')||none('Nothing on today')}${soon.length?`<h2 style="margin-top:12px">Next</h2>${soon.map(e=>`<div class="day" style="padding:4px 0;border:0">${dn(e.date)}<div class="pills">${pill(e)}</div></div>`).join('')}`:''}`;
+const bar=(k,l)=>l?`<div class="steps ${col(id)}">${Array.from({length:l},(_,i)=>`<i class="${i<k?'on':''}"></i>`).join('')}<small>${k} of ${l} done</small></div>`:'';
+if(kid){const b=M.board(V,t,id,now(),S.half),card=(x,c)=>x?`<button class="card ${c}" data-job="${esc(x.id)}" aria-pressed="false">${I(x.title,'star')}<b>${esc(x.title)}</b><span class="tick">${TICK}</span></button>`:'<div class="card empty"></div>';
+return hero+`<div class="kidpg"><section class="${col(id)}"><div class="hadd"><h2>My to-do list</h2><div class="seg half">${[['Morning','sun'],['Evening','moon']].map(([h,i])=>`<button data-half="${h}" aria-pressed="${b.half===h}">${ic(i)}${h}</button>`).join('')}</div>${addBtn(id)}</div>
+${b.all.length?bar(b.done.length,b.all.length)+(b.now?`<div class="board"><div><h3>Now</h3>${card(b.now,'c-now')}</div><div><h3>Next</h3>${card(b.next,'c-next')}</div><div><h3>Later</h3>${b.later.map(x=>job(x)).join('')||'<div class="card empty"></div>'}</div></div>`:`<div class="box" style="background:var(--f)"><b class="big">All done!</b></div>`)+(b.done.length?`<h3>Done</h3><div class="dones">${b.done.map(x=>job(x)).join('')}</div>`:''):none(b.gone?'Not home '+(b.half==='Morning'?'this morning':'this evening'):'Nothing on this list')}</section>
+<section>${pts!=null?`<div class="box ${col(id)}" style="background:var(--f)"><span class="s" style="color:var(--d)">My points</span><div class="pts">${pts}</div>${g?`<div class="bar"><div style="width:${Math.max(0,Math.min(100,pts/g.at*100))}%"></div></div><span style="color:var(--d);font-weight:500">${pts<g.at?g.at-pts+' more for ':'Reached: '}${esc(g.label)}</span>`:''}</div>`:''}${day}${cds()}</section></div>`}
+const j=M.jobsOn(V,t,id,now()),left=j.filter(x=>!M.isDone(x,t));
+return hero+`<div class="cols"><section>${day}</section>
+<section><h2 class="hadd">To do${addBtn(id)}</h2>${j.length?bar(j.length-left.length,j.length)+(left.length?`<p class="s">Do this one now</p>${job(left[0],1)}${left.length>1?`<p class="s">After that</p>${left.slice(1).map(x=>job(x)).join('')}`:''}`:`<div class="box ${col(id)}" style="background:var(--f)"><b>All done!</b></div>`)+j.filter(x=>M.isDone(x,t)).map(x=>job(x)).join(''):none('Nothing to do right now')}</section>
+<section>${cds()}${dinner()}</section></div>`},
 
 calendar(){const t=today(),vis=e=>!e.person||!S.off.includes(e.person),wk=S.mode==='week';
 const first=wk?M.add(M.monday(t),7*S.at):(d=>M.key(new Date(d.getFullYear(),d.getMonth()+S.at,1,12)))(new Date()),mid=M.day(wk?M.add(first,3):first);
@@ -83,7 +90,7 @@ function draw(top){
   if(h!==lastHtml||top){const f=document.activeElement?.id==='item',at=f&&$('#item').selectionStart;$('main').innerHTML=lastHtml=h;if(f&&$('#item')){$('#item').focus();$('#item').setSelectionRange(at,at)}}
   if(top)$('main').scrollTop=0;
 }
-function go(p){if(p==='chores')p='todo';if(p!=='todo')S.edit=false;if(S.say&&p!=='p-'+S.say.id)S.say=null;S.page=p==='person'||!(P[p]||p.startsWith('p-'))?'home':p;S.at=0;draw(1)}
+function go(p){S.half='';if(p==='chores')p='todo';if(p!=='todo')S.edit=false;if(S.say&&p!=='p-'+S.say.id)S.say=null;S.page=p==='person'||!(P[p]||p.startsWith('p-'))?'home':p;S.at=0;draw(1)}
 function send(kind,payload){if(DEMO){demo.evs.push({kind,payload})}else app.send(kind,payload);draw()}
 const dlg=$('#dlg'),show=h=>{dlg.innerHTML=`<form method="dialog">${h}</form>`;dlg.showModal()};
 const addItem=n=>send('shop_add',{id:crypto.randomUUID(),name:n});
@@ -91,13 +98,14 @@ const setMeal=(k,m)=>{dlg.close();if(m&&m!==V.meals[k])send('meal_set',{date:k,m
 
 document.addEventListener('click',e=>{if(e.target===dlg)return dlg.close();const b=e.target.closest('button');if(!b)return;const d=b.dataset,back=q=>$(q)?.focus({preventScroll:true}),esq=s=>CSS.escape(s);
   if(d.go){if(d.go.startsWith('p-'))say(d.go.slice(2));if(location.hash==='#'+encodeURIComponent(d.go))go(d.go);else location.hash=encodeURIComponent(d.go)}
-  else if(d.job){const j=V.jobs.find(x=>x.id===d.job);if(!j)return;const was=M.isDone(j,today());if(!was)Sounds.bubbles(b);send(was?'chore_undo':'chore_done',{job:j.id,date:today()});if(!was&&M.jobsOn(V,today(),j.person,now()).every(x=>M.isDone(x,today())))person(j.person)?.kind==='kid'?Sounds.goat():Sounds.chime();back(`[data-job="${esq(j.id)}"]`);
+  else if(d.job){const j=V.jobs.find(x=>x.id===d.job);if(!j)return;const was=M.isDone(j,today());if(!was)Sounds.bubbles(b);send(was?'chore_undo':'chore_done',{job:j.id,date:today()});if(!was&&(person(j.person)?.kind==='kid'?M.board(V,today(),j.person,now(),S.half).all:M.jobsOn(V,today(),j.person,now())).every(x=>M.isDone(x,today())))person(j.person)?.kind==='kid'?Sounds.goat():Sounds.chime();back(`[data-job="${esq(j.id)}"]`);
     if(!was)document.querySelectorAll(`.full,h2 [data-who="${esq(j.person)}"]`).forEach(x=>x.classList.add('bob'))}
   else if(d.say){say(d.say);draw();back(`[data-say="${esq(d.say)}"]`)}
   else if(d.add)todoForm(null,d.add);
   else if(d.edit){const j=V.jobs.find(x=>x.id===d.edit);if(j)todoForm(j)}
   else if('save' in d){e.preventDefault();saveTodo(d.save)}
   else if(d.drop){if(!d.sure){d.sure=1;b.textContent='Tap again to remove it'}else{dlg.close();send('todo_remove',{job:d.drop})}}
+  else if(d.half){S.half=d.half;draw();back(`[data-half="${d.half}"]`)}
   else if('sound' in d){Sounds.toggle();draw();back('[data-sound]');if(Sounds.on)Sounds.chime()}
   else if('all' in d){S.edit=!S.edit;draw();back('[data-all]')}
   else if(d.shop){const x=V.shopping.find(x=>x.id===d.shop);if(x){if(!x.done)Sounds.bubbles(b);send('shop_tick',{id:x.id,done:!x.done});back(`[data-shop="${esq(x.id)}"]`)}}
@@ -119,7 +127,8 @@ function saveTodo(old){const title=$('#tdt').value.trim(),who=dlg.querySelector(
   const same=j&&M.todoId(j.when,'','').slice(0,2)===M.todoId(when,'','').slice(0,2),job=same?j.id:M.todoId(when,who,crypto.randomUUID());
   if(j&&!same)send('todo_remove',{job:j.id});if(!same||j.title!==title||j.person!==who||j.when!==when)send('todo_save',{job,person:who,title,when});
   /* if it isn't due right now, show the whole list so it doesn't seem lost */
-  if(!M.jobsOn(V,today(),who,now()).some(x=>x.id===job)){S.edit=true;if(S.page!=='todo')location.hash='todo';else draw()}}
+  if(S.page==='p-'+who&&person(who)?.kind==='kid'&&(when==='Morning'||when==='Evening')){S.half=when;draw()}
+  else if(!M.jobsOn(V,today(),who,now()).some(x=>x.id===job)){S.edit=true;if(S.page!=='todo')location.hash='todo';else draw()}}
 
 /* bobbleheads wiggle and say one of their lines, like they do in HQ */
 let sayT=0;

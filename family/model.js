@@ -56,6 +56,10 @@ const eventsOn=(v,k)=>v.events.filter(e=>e.date===k).sort((a,b)=>(a.time||'').lo
 const jobsOn=(v,k,p,now)=>v.jobs.filter(j=>(!p||j.person===p)&&(!j.days||j.days.includes(day(k).getDay()))&&(now==null||!j.part||(j.part==='Morning')===(now<840))&&!(now!=null&&j.when!=='once'&&away(v,j.person,k,now)));
 /* at the other house right now */
 function away(v,p,k,now){const m=list(v.moves[p]).filter(m=>m.date<k||(m.date===k&&mins(m.time||'00:00')<=now)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).pop();return !!m&&m.home===false}
+/* a kid's board for half the day: one thing now, one next, the rest later. To-dos with no set time sit in the current half. */
+function board(v,k,p,now,half){const cur=now<840?'Morning':'Evening';half=half||cur;const at=half===cur?now:half==='Morning'?480:1080,gone=away(v,p,k,at);
+  const all=jobsOn(v,k,p,at).filter(j=>j.part===half||(!j.part&&half===cur)),left=all.filter(j=>!isDone(j,k));
+  return {half,gone,all,done:all.filter(j=>isDone(j,k)),now:left[0]||null,next:left[1]||null,later:left.slice(2)}}
 /* how often a to-do comes up also decides where HQ keeps it, and so how its id starts */
 const todoId=(when,person,id)=>when==='once'?'t-'+id+'-'+person:(when==='day'?'q-':'r-')+id;
 const isDone=(j,k)=>list(j.done).includes(k);
@@ -66,6 +70,6 @@ const nextUp=(v,k,now)=>eventsOn(v,k).find(e=>e.time&&mins(e.time)>=now)||null;
 const sleeps=n=>n<=0?'Today':n+(n===1?' sleep':' sleeps');
 const until=m=>m<1?'Now':m<60?'In '+m+' min':'In '+Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
 
-const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
+const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,board,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
 if(typeof module==='object'&&module.exports)module.exports=M;else root.Model=M;
 })(typeof self!=='undefined'?self:this);

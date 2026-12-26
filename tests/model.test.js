@@ -17,3 +17,8 @@ test('times read naturally',()=>eq(['00:05','12:00','17:30',''].map(M.clock),['1
 test('a to-do changed on the iPad shows straight away',()=>{const assert=require('node:assert'),M=require('../family/model.js'),v={people:[{id:'k'}],jobs:[{id:'q-1',person:'k',title:'Old',when:'day',done:[]}],points:{}};
   const r=M.applyEvents(v,[{kind:'todo_save',payload:{job:'q-1',person:'k',title:'New',when:'day'}},{kind:'todo_save',payload:{job:M.todoId('Evening','k','9'),person:'k',title:'Bath',when:'Evening'}}]);
   assert.deepEqual(r.jobs.map(j=>[j.id,j.title,j.part]),[['q-1','New',''],['r-9','Bath','Evening']]);assert.equal(M.applyEvents(r,[{kind:'todo_remove',payload:{job:'q-1'}}]).jobs.length,1)});
+
+test('now, next, later by half of the day',()=>{const assert=require('node:assert'),M=require('../family/model.js'),J=(id,part,done)=>({id,person:'k',title:id,part,when:part||'day',done:done?['2027-02-02']:[]}),k='2027-02-02';
+  const v=M.blank({jobs:[J('a','Morning',1),J('b','Morning'),J('c','Morning'),J('d','Morning'),J('e','Evening'),J('x','')]}),ids=b=>[b.now?.id,b.next?.id,b.later.map(j=>j.id).join(),b.done.map(j=>j.id).join()];
+  assert.deepEqual(ids(M.board(v,k,'k',480)),['b','c','d,x','a']);assert.deepEqual(ids(M.board(v,k,'k',480,'Evening')),['e',undefined,'','']);assert.deepEqual(ids(M.board(v,k,'k',1080)),['e','x','','']);
+  v.moves.k=[{date:'2027-02-01',to:'Nan',home:false},{date:k,time:'15:00',to:'Home',home:true}];assert.equal(M.board(v,k,'k',480).gone,true);assert.equal(M.board(v,k,'k',480,'Evening').now.id,'e')});
