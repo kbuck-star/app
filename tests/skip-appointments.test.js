@@ -1,0 +1,7 @@
+const test=require('node:test'),assert=require('node:assert'),{cancel,putBack}=require('../hq/skip-appointments.js');
+const H={uid:()=>'new',now:()=>'2027-01-01T09:00'},J=x=>JSON.parse(JSON.stringify(x));
+const d=()=>({events:[{id:'one',type:'Medical',attendance:'Scheduled',notes:'bring card'},{id:'keep',type:'Medical',attendance:'Scheduled'}],workRosters:[{id:'r',title:'Therapy',skips:[]},{id:'other',skips:['x']}]});
+const occ={id:'wr_r_1',workRule:'r',occurrenceDate:'2027-01-09',recurring:true,type:'NDIS / therapy',title:'Therapy',attendance:'Scheduled',notes:''};
+test('cancels the chosen ones only, and keeps a record',()=>{const a=d(),n=cancel(a,[occ,a.events[0]],'Clinic closed',H);assert.deepEqual(a,d());assert.equal(n.events.length,3);assert.equal(n.events[0].attendance,'Cancelled');assert.equal(n.events[0].notes,'bring card\nClinic closed');assert.equal(n.events[1].attendance,'Scheduled');assert.deepEqual(n.events[2].workOverride,{rule:'r',date:'2027-01-09'});assert.equal('workRule' in n.events[2],false);assert.deepEqual(n.workRosters.map(r=>r.skips),[['2027-01-09'],['x']])});
+test('put back returns a repeating date to its series',()=>{const n=cancel(d(),[occ],'',H),b=putBack(n,n.events[2],H);assert.deepEqual(J(b.events),J(d().events));assert.deepEqual(b.workRosters[0].skips,[])});
+test('put back reopens a one-off',()=>{const a=d(),n=cancel(a,[a.events[0]],'',H);assert.equal(putBack(n,n.events[0],H).events[0].attendance,'Scheduled')});

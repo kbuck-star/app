@@ -22,3 +22,6 @@ test('now, next, later by half of the day',()=>{const assert=require('node:asser
   const v=M.blank({jobs:[J('a','Morning',1),J('b','Morning'),J('c','Morning'),J('d','Morning'),J('e','Evening'),J('x','')]}),ids=b=>[b.now?.id,b.next?.id,b.later.map(j=>j.id).join(),b.done.map(j=>j.id).join()];
   assert.deepEqual(ids(M.board(v,k,'k',480)),['b','c','d,x','a']);assert.deepEqual(ids(M.board(v,k,'k',480,'Evening')),['e',undefined,'','']);assert.deepEqual(ids(M.board(v,k,'k',1080)),['e','x','','']);
   v.moves.k=[{date:'2027-02-01',to:'Nan',home:false},{date:k,time:'15:00',to:'Home',home:true}];assert.equal(M.board(v,k,'k',480).gone,true);assert.equal(M.board(v,k,'k',480,'Evening').now.id,'e')});
+
+test('kids shown as here only on days at our house',()=>{const assert=require('node:assert'),M=require('../family/model.js'),v=M.blank({moves:{k:[{date:'2027-02-01',time:'08:30',to:'Home',home:true},{date:'2027-02-03',time:'16:00',to:'Nan',home:false},{date:'2027-02-05',time:'08:30',to:'Home',home:true}]}}),h=k=>M.hereOn(v,'k','2027-02-0'+k);
+  assert.deepEqual([1,2,3,4,5,6].map(h),[{from:'08:30'},{},{to:'16:00'},null,{from:'08:30'},{}]);assert.equal(M.hereOn(v,'k','2027-01-20'),null);assert.equal(M.hereOn(v,'x','2027-02-02'),null)});
