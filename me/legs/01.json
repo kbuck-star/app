@@ -1,0 +1,114 @@
+{
+ "Porthcurno": {
+  "h": "The beach that talked to the world",
+  "pic": "<svg viewBox=\"0 0 480 190\" role=\"img\" aria-label=\"An undersea cable coming ashore at a beach hut\"><path fill=\"#bfe3ee\" d=\"M0 0h480v190H0z\"/><path fill=\"#8fc8da\" d=\"M0 78h480v112H0z\"/><path fill=\"#6fb0c6\" d=\"M0 118c80-10 150 8 240 0s150-8 240 0v72H0z\"/><path fill=\"#a8551b\" d=\"M480 26c-60 4-76 26-104 30s-34 40-52 60h156z\"/><path fill=\"#7d3d10\" d=\"M480 60c-40 4-60 26-70 56h70z\"/><path fill=\"#f3e2b3\" d=\"M250 190c20-46 80-74 230-78v78z\"/><path fill=\"#fffdf6\" stroke=\"#13242e\" stroke-width=\"2\" d=\"M376 104h50v34h-50z\"/><path fill=\"#a8371d\" d=\"M368 106l33-22 33 22z\"/><path fill=\"#13242e\" d=\"M394 118h13v20h-13z\"/><path d=\"M0 160c90-22 130 16 210 2s100-24 184-27\" fill=\"none\" stroke=\"#13242e\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M60 60h70l-10 16H72zM92 60V26M92 30l26 22H92z\" fill=\"#fffdf6\" stroke=\"#13242e\" stroke-width=\"2\"/></svg>",
+  "p": [
+   "In June 1870 a ship laid the last stretch of the first Britain to India telegraph cable onto this beach. John Pender, who ran the company, had planned to use Falmouth. He chose Porthcurno because busy harbours are full of anchors, and anchors break cables.",
+   "In October 1872 Australia joined the line. By 1880 Pender’s company controlled nearly 100,000 miles of cable under the sea."
+  ],
+  "book": "Read around here: Zennor in Darkness, by Helen Dunmore, set just along this coast in 1917.",
+  "see": "The telegraph beach, Porthcurno",
+  "src": [
+   [
+    "PK Porthcurno museum, our history",
+    "https://pkporthcurno.com/discover-pk/our-story/"
+   ],
+   [
+    "PK Porthcurno to Port Darwin",
+    "https://pkporthcurno.com/?p=6971"
+   ],
+   [
+    "National Museum of Australia",
+    "https://nma.gov.au/defining-moments/resources/overland-telegraph"
+   ]
+  ]
+ },
+ "Mousehole": {
+  "h": "She may not have been the last",
+  "pic": "<svg viewBox=\"0 0 480 190\" role=\"img\" aria-label=\"A woman selling fish beside a harbour\"><path fill=\"#d5e7ff\" d=\"M0 0h480v190H0z\"/><path fill=\"#8fc8da\" d=\"M0 104h480v86H0z\"/><path fill=\"#c9b79c\" d=\"M0 128h190v62H0z\"/><path fill=\"#fff\" stroke=\"#1b2330\" stroke-width=\"2\" d=\"M14 62h62v66H14zM76 78h56v50H76z\"/><path fill=\"#5b6472\" d=\"M8 62l37-28 37 28zM72 78l32-22 32 22z\"/><path fill=\"#1b2330\" d=\"M36 98h16v30H36zM96 100h14v28H96z\"/><path fill=\"#a8371d\" d=\"M296 150h96l-14 20h-68z\"/><path d=\"M344 150V84\" stroke=\"#1b2330\" stroke-width=\"3\"/><path fill=\"#fff\" stroke=\"#1b2330\" stroke-width=\"2\" d=\"M348 88l34 52h-34z\"/><path fill=\"#5f3db5\" d=\"M146 170c0-36 6-48 18-48s18 12 18 48z\"/><circle cx=\"164\" cy=\"110\" r=\"11\" fill=\"#f0c9a4\"/><path fill=\"#fff\" d=\"M151 110a13 13 0 0126 0z\"/><path fill=\"#8a5a2b\" d=\"M184 146h38l-6 24h-26z\"/><path fill=\"#9fb4c4\" d=\"M188 146c4-10 26-10 30 0z\"/></svg>",
+  "p": [
+   "In 1768 Daines Barrington came to Cornwall looking for anyone who still spoke Cornish. In Mousehole he found Dolly Pentreath, who sold fish and was said to be about 82. She “could speak Cornish very fluently”.",
+   "She became famous as the last speaker, and in 1860 a nephew of Napoleon helped put up a monument to her in Paul churchyard. But other speakers are recorded after she died in 1777. What we know rests mostly on who Barrington happened to meet."
+  ],
+  "book": "Read around here: The Mousehole Cat, by Antonia Barber. It’s a picture book, so share it.",
+  "see": "Dolly Pentreath’s monument, Paul churchyard",
+  "src": [
+   [
+    "Dolly Pentreath, Wikipedia",
+    "https://en.wikipedia.org/wiki/Dolly_Pentreath"
+   ],
+   [
+    "Penwith Local History Group",
+    "https://www.penwithlocalhistorygroup.co.uk/on-this-day/?id=319"
+   ],
+   [
+    "University of Exeter",
+    "https://news.exeter.ac.uk/?p=22781"
+   ]
+  ]
+ },
+ "St Michael’s Mount": {
+  "h": "Lisbon shook, and the sea rose here",
+  "pic": "<svg viewBox=\"0 0 480 190\" role=\"img\" aria-label=\"A castle on an island with a stone path across the sand\"><path fill=\"#d5e7ff\" d=\"M0 0h480v190H0z\"/><path fill=\"#8fc8da\" d=\"M0 104h480v86H0z\"/><path fill=\"#8fae7c\" d=\"M250 132c20-50 50-74 86-74s62 26 84 74z\"/><path fill=\"#c9ccd3\" stroke=\"#1b2330\" stroke-width=\"2\" d=\"M300 66V44h14v-14h20v14h24v22z\"/><path d=\"M324 30V14l14 5-14 5\" fill=\"#a8371d\" stroke=\"#1b2330\" stroke-width=\"2\"/><path fill=\"#f3e2b3\" d=\"M0 190c60-40 160-50 270-58h40c-60 14-130 26-170 58z\"/><path d=\"M40 184c70-28 150-38 250-48\" fill=\"none\" stroke=\"#a08e6c\" stroke-width=\"9\" stroke-dasharray=\"16 4\"/></svg>",
+  "p": [
+   "In 1755 an earthquake destroyed much of Lisbon, more than 1,000 miles away. Here the sea rose six feet in ten minutes, fell at the same rate, and kept rising and falling for five hours.",
+   "You can walk over on the stone causeway, but only at mid or low tide. The island’s own history says that the first beacon warning London of the Armada was lit from its church tower."
+  ],
+  "book": "Read around here: Frenchman’s Creek, by Daphne du Maurier, set on the Helford river a little way east.",
+  "see": "St Michael’s Mount. Check the tide first",
+  "src": [
+   [
+    "St Michael’s Mount, history",
+    "https://stmichaelsmount.co.uk/history/"
+   ],
+   [
+    "St Michael’s Mount, Wikipedia",
+    "https://en.wikipedia.org/wiki/St_Michael%27s_Mount"
+   ]
+  ]
+ },
+ "Camborne": {
+  "h": "They went in for roast goose",
+  "pic": "<svg viewBox=\"0 0 480 190\" role=\"img\" aria-label=\"An early steam carriage climbing a hill\"><path fill=\"#e8dfff\" d=\"M0 0h480v190H0z\"/><path fill=\"#8fae7c\" d=\"M0 190V170L480 96v94z\"/><g transform=\"rotate(-8.500 240 130)\"><path fill=\"#1b2330\" d=\"M170 78h112v44H170z\"/><path fill=\"#1b2330\" d=\"M262 34h15v46h-15z\"/><path fill=\"#a8371d\" d=\"M160 118h134v9H160z\"/><g fill=\"#fff\" stroke=\"#1b2330\" stroke-width=\"5\"><circle cx=\"190\" cy=\"134\" r=\"19\"/><circle cx=\"266\" cy=\"134\" r=\"19\"/></g><path d=\"M190 115v38M171 134h38M266 115v38M247 134h38\" stroke=\"#1b2330\" stroke-width=\"3\"/><circle cx=\"184\" cy=\"60\" r=\"9\" fill=\"#f0c9a4\"/><circle cx=\"212\" cy=\"60\" r=\"9\" fill=\"#f0c9a4\"/><path fill=\"#1a58a6\" d=\"M174 78c0-8 4-10 10-10s10 2 10 10zM202 78c0-8 4-10 10-10s10 2 10 10z\"/></g><g fill=\"#fff\"><circle cx=\"266\" cy=\"20\" r=\"14\"/><circle cx=\"244\" cy=\"12\" r=\"11\"/><circle cx=\"222\" cy=\"18\" r=\"8\"/></g></svg>",
+  "p": [
+   "On Christmas Eve 1801 Richard Trevithick drove a steam carriage up Camborne Hill with passengers on board, and his cousin Andrew Vivian steering.",
+   "A few days later it broke down. The story goes that they left it under shelter with the fire still lit and went to an inn for roast goose. The water boiled away and the engine burned. The sources don’t agree on the day, and one calls the fire a legend."
+  ],
+  "book": "Read around here: Ross Poldark, by Winston Graham, set among Cornish mines.",
+  "see": "Trevithick’s hill, Camborne",
+  "src": [
+   [
+    "Cornwall Forever",
+    "https://www.cornwallforever.co.uk/history/the-puffin-devils-first-journey"
+   ],
+   [
+    "Grace’s Guide",
+    "https://www.gracesguide.co.uk/Richard_Trevithick:_Puffing_Devil"
+   ],
+   [
+    "History Today",
+    "https://www.historytoday.com/archive/richard-trevithicks-first-steam-carriage"
+   ]
+  ]
+ },
+ "Tintagel": {
+  "h": "Somebody’s practice page",
+  "pic": "<svg viewBox=\"0 0 480 190\" role=\"img\" aria-label=\"A slate with scratched letters on a window ledge above the sea\"><path fill=\"#d5e7ff\" d=\"M0 0h480v190H0z\"/><path fill=\"#8fc8da\" d=\"M0 104h480v86H0z\"/><path fill=\"#a9a39a\" d=\"M0 0h110v190H0zM370 0h110v190H370zM0 0h480v26H0z\"/><path fill=\"#c4beb4\" d=\"M96 26h16v120H96zM368 26h16v120h-16zM80 146h320v44H80z\"/><path fill=\"#4b5563\" d=\"M130 128l214-6 14 30-240 8z\"/><g fill=\"none\" stroke=\"#e6e8ec\" stroke-width=\"3\" stroke-linecap=\"round\"><path d=\"M150 148l6-16 6 16M153 143h8M176 133v15h9M200 133l-6 15M200 133l7 15M224 133c-9 0-9 15 0 15M240 132v16M233 139h14M264 133h11M269 133v15M290 148v-15l10 15v-15\"/></g></svg>",
+  "p": [
+   "In the 600s someone here scratched Latin words, Greek letters and Christian symbols into a piece of slate. It looks like a person practising their writing. Later the slate was used as a window ledge.",
+   "This was a busy place, trading with the Mediterranean. The castle came much later, in the 1230s, when Richard, Earl of Cornwall, bought the headland. King Arthur’s story may be why he wanted it."
+  ],
+  "book": "Read around here: The Crystal Cave, by Mary Stewart.",
+  "see": "Tintagel Castle",
+  "src": [
+   [
+    "English Heritage, the inscribed slate",
+    "https://www.english-heritage.org.uk/about-us/search-news/tintagel-archaeology"
+   ],
+   [
+    "English Heritage, history of Tintagel Castle",
+    "https://www.english-heritage.org.uk/visit/places/tintagel-castle/history-and-legend/history/"
+   ]
+  ]
+ }
+}

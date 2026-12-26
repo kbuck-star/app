@@ -68,6 +68,6 @@ window.FamilyApp=function(app){
   async function picture(name){const b=await file(name+'.webp');return b?URL.createObjectURL(b):''}
   async function savePicture(name,blob){const r=await sb.storage.from('family').upload(C.hid+'/'+name+'.webp',blob,{upsert:true,contentType:'image/webp'});if(r.error)throw r.error}
 
-  return {signIn,signOut,who,send,pending,refresh,start,file,picture,savePicture,get view(){return view},get settings(){return settings},get online(){return ok}};
+  return {signIn,signOut,who,send,pending,refresh,start,file,picture,savePicture,sb,get view(){return view},get settings(){return settings},get online(){return ok}};
 };
 })();
