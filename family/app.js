@@ -30,6 +30,19 @@ const editRow=j=>`<button class="job ${col(j.person)}" data-edit="${esc(j.id)}">
 const kidsHere=k=>V.people.filter(p=>p.kind==='kid'&&!S.off.includes(p.id)).map(p=>[p,M.hereOn(V,p.id,k)]).filter(x=>x[1]);
 const hereText=h=>h.from?'Here from '+short(h.from):h.to?'Here until '+short(h.to):'Here';
 const here=k=>kidsHere(k).map(([p,h])=>`<span class="here ${col(p.id)}">${av(p.id,'sm')}<span><b>${esc(p.name)}</b> ${hereText(h).toLowerCase()}</span></span>`).join('');
+/* one day on Home: the date, faces, then a picture and a word or two */
+const dayCard=(k,i)=>{const l=M.eventsOn(V,k).filter(e=>!M.isMove(e)),h=kidsHere(k);return `<div class="dayc"><div class="dh"><span>${i?DAYS[M.day(k).getDay()].slice(0,3):'Tomorrow'}</span><b>${M.day(k).getDate()}</b>${M.freeNight(V,k)?`<i role="img" aria-label="Kid-free night">${ic('heart')}</i>`:''}</div>
+${h.length?`<div class="faces">${h.map(([p,x])=>`<span class="${col(p.id)}" role="img" aria-label="${esc(p.name)} ${hereText(x).toLowerCase()}">${av(p.id,'md')}${x.from||x.to?`<small>${(x.from?'from '+short(x.from):'until '+short(x.to)).replace(/ [ap]m$/,'')}</small>`:''}</span>`).join('')}</div>`:''}
+${l.slice(0,3).map(e=>`<button class="mev ${col(e.person)}" data-ev="${esc(e.id)}">${I(e.title)}<span><b>${esc(e.title)}</b>${e.time?`<small>${short(e.time)}</small>`:''}</span></button>`).join('')}${l.length>3?`<small>+${l.length-3} more</small>`:''}</div>`};
+const freeTile=()=>{const k=M.nextFree(V,today());if(!k||loved())return '';const n=M.between(today(),k);return `<div class="box free"><span class="s">Next kid-free night</span><span class="din"><span class="ico">${ic('heart')}</span><b>${n?M.sleeps(n):'Tonight'}${n?`<small>${DAYS[M.day(k).getDay()]}</small>`:''}</b></span></div>`};
+/* pink from when both kids have left until one is back, with the song once at the start */
+const loved=()=>DEMO&&Q.get('love')==='1'||M.freeNow(V,today(),now());
+function romance(){const on=loved(),t=today(),h=new Date().getHours();document.body.classList.toggle('love',on);
+  if(!on){if(Sounds.playing)Sounds.stopSong();return}
+  if(DEMO||!Sounds.has('song')||!Sounds.on||h<7||h>=21||!M.freeNight(V,t)||M.freeNight(V,M.add(t,-1)))return;
+  try{if(localStorage.getItem('family-song')===t)return;localStorage.setItem('family-song',t)}catch(_){return}
+  Sounds.song(loved,()=>draw())}
+const loveBar=()=>loved()?`<div class="lovebar">${ic('heart')}<b>Kid-free time</b>${Sounds.has('song')?`<button data-song>${Sounds.playing?'Stop our song':'Play our song'}</button>`:''}</div>`:'';
 const none=t=>`<p class="none">${t}</p>`;
 const moveLine=(id,w)=>{const m=M.nextMove(V,id,today(),now());return m?(m.date===today()?`${m.home?'Back home':'To '+esc(m.to)} today`:`${M.sleeps(M.between(today(),m.date))} ${w} ${m.home?'home':esc(m.to)}`):''};
 const lineFor=p=>moveLine(p.id,'to')||(e=>e?`${esc(e.title)} ${e.date===today()?'today':e.date===M.add(today(),1)?'tomorrow':DAYS[M.day(e.date).getDay()]}`:'')(coming(p.id)[0]);
@@ -45,11 +58,11 @@ const arrows=l=>`<div class="arrows"><button data-at="-1" aria-label="Previous $
 /* ---------- screens ---------- */
 const P={
 home(){const t=today(),d=new Date(),c=M.clock(d.getHours()+':'+d.getMinutes()).split(' '),up=M.nextUp(V,t,now()),rest=M.eventsOn(V,t).filter(e=>e!==up&&(!e.time||M.mins(e.time)>=now()));
-return `<div class="top"><div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap"><div class="time">${c[0]}<span>${c[1]}</span></div><div class="date">${DAYS[d.getDay()]}<br>${d.getDate()} ${MON[d.getMonth()]}</div></div>${wx?`<div class="wx">${sun(wx.icon)}<div>${wx.t}°<small>${wx.text}</small></div></div>`:''}<button class="snd" data-sound aria-pressed="${Sounds.on}" aria-label="Sounds ${Sounds.on?'on':'off'}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/>${Sounds.on?'<path d="M16.5 9a4.5 4.5 0 010 6M19 6.5a8 8 0 010 11"/>':'<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg></button></div>
+return `<div class="top"><div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap"><div class="time">${c[0]}<span>${c[1]}</span></div><div class="date">${DAYS[d.getDay()]}<br>${d.getDate()} ${MON[d.getMonth()]}</div></div>${wx?`<div class="wx">${sun(wx.icon)}<div>${wx.t}°<small>${wx.text}</small></div></div>`:''}<button class="snd" data-sound aria-pressed="${Sounds.on}" aria-label="Sounds ${Sounds.on?'on':'off'}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/>${Sounds.on?'<path d="M16.5 9a4.5 4.5 0 010 6M19 6.5a8 8 0 010 11"/>':'<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg></button></div>${loveBar()}
 <div class="people">${V.people.map(p=>`<button class="person ${col(p.id)}" data-go="p-${esc(p.id)}">${pic(p.id,'bust')}<span><b>${esc(p.name)}</b><span>${lineFor(p)}</span></span></button>`).join('')}</div>
-<div class="home"><section>${up?`<h2>Next up</h2>${next(up)}`:''}${rest.length?`<h2>${up?'Then':'Today'}</h2>`+rest.slice(0,5).map(e=>ev(e)).join(''):up?'':`<h2>Today</h2>${none('Nothing else on today')}`}</section>
-<section><h2>Coming up</h2><div class="days">${[1,2,3,4,5,6].map(n=>{const k=M.add(t,n),l=M.eventsOn(V,k).filter(e=>!M.isMove(e));return `<div class="day">${dn(k)}<div class="pills">${here(k)}${l.slice(0,4).map(pill).join('')}${l.length>4?`<small>+${l.length-4} more</small>`:''}</div></div>`}).join('')}</div></section>
-<section>${dinner()}<button class="box" data-go="todo"><span class="s">To do today</span><span class="left">${V.people.map(p=>{const j=M.jobsOn(V,t,p.id,now());return j.length?`<span>${av(p.id,'sm')}${j.filter(x=>!M.isDone(x,t)).length||'Done'}</span>`:''}).join('')}</span></button>${cds()}</section></div>`},
+<div class="now2"><section>${up?`<h2>Next up</h2>${next(up)}`:''}${rest.length?`${up?'':'<h2>Today</h2>'}`+rest.slice(0,up?1:2).map(e=>ev(e)).join('')+(rest.length>(up?1:2)?`<small>+${rest.length-(up?1:2)} more today</small>`:''):up?'':`<h2>Today</h2>${none('Nothing else on today')}`}</section>
+<section class="tiles">${freeTile()}${dinner()}<button class="box" data-go="todo"><span class="s">To do today</span><span class="left">${V.people.map(p=>{const j=M.jobsOn(V,t,p.id,now());return j.length?`<span>${av(p.id,'sm')}${j.filter(x=>!M.isDone(x,t)).length||'Done'}</span>`:''}).join('')}</span></button>${cds()}</section></div>
+<section><h2>Coming up</h2><div class="strip" tabindex="0" role="group" aria-label="Coming up. Swipe for more days">${Array.from({length:14},(_,i)=>dayCard(M.add(t,i+1),i)).join('')}</div></section>`},
 
 person(id){const p=person(id);if(!p)return P.home();const t=today(),kid=p.kind==='kid',m=M.nextMove(V,id,t,now()),n=m?M.between(t,m.date):0,mine=M.eventsOn(V,t).filter(e=>e.person===id||!e.person),soon=coming(id).filter(e=>e.date>t).slice(0,4);
 const pts=V.points[id],g=V.goals[id];
@@ -89,10 +102,11 @@ function draw(top){
   V=DEMO?M.applyEvents(demo.view,demo.evs):M.applyEvents(app.view,app.pending());
   if(V.people.length)V.events=[...V.events,...M.paydays((DEMO?V:app.settings).paydays,M.add(today(),-60),M.add(today(),180))];
   $('nav').innerHTML=NAV.map(([k,l,p])=>`<button data-go="${k}" ${k===S.page?'aria-current="page"':''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</button>`).join('');
+  romance();
   let h=S.page.startsWith('p-')?P.person(S.page.slice(2)):(P[S.page]||P.home)();
   if(!V.people.length)h='<h1>Nearly there</h1><p class="big">Waiting for HQ to send the family’s calendar. Open HQ on the computer once.</p>';
   if(DEMO)h+='<p class="note">Sample family. Nothing here is saved.</p>';else if(!app.online)h+='<p class="off">Offline. Ticks are kept here and sent when the internet is back.</p>';
-  if(h!==lastHtml||top){const f=document.activeElement?.id==='item',at=f&&$('#item').selectionStart;$('main').innerHTML=lastHtml=h;if(f&&$('#item')){$('#item').focus();$('#item').setSelectionRange(at,at)}}
+  if(h!==lastHtml||top){const f=document.activeElement?.id==='item',at=f&&$('#item').selectionStart;const sx=top?0:$('.strip')?.scrollLeft||0;$('main').innerHTML=lastHtml=h;if(sx&&$('.strip'))$('.strip').scrollLeft=sx;if(f&&$('#item')){$('#item').focus();$('#item').setSelectionRange(at,at)}}
   if(top)$('main').scrollTop=0;
 }
 function go(p){S.half='';if(p==='chores')p='todo';if(p!=='todo')S.edit=false;if(S.say&&p!=='p-'+S.say.id)S.say=null;S.page=p==='person'||!(P[p]||p.startsWith('p-'))?'home':p;S.at=0;draw(1)}
@@ -111,6 +125,7 @@ document.addEventListener('click',e=>{if(e.target===dlg)return dlg.close();const
   else if('save' in d){e.preventDefault();saveTodo(d.save)}
   else if(d.drop){if(!d.sure){d.sure=1;b.textContent='Tap again to remove it'}else{dlg.close();send('todo_remove',{job:d.drop})}}
   else if(d.half){S.half=d.half;draw();back(`[data-half="${d.half}"]`)}
+  else if('song' in d){if(Sounds.playing)Sounds.stopSong();else{if(!Sounds.on)Sounds.toggle();Sounds.song(()=>true,()=>draw())}draw()}
   else if('sound' in d){Sounds.toggle();draw();back('[data-sound]');if(Sounds.on)Sounds.chime()}
   else if('all' in d){S.edit=!S.edit;draw();back('[data-all]')}
   else if(d.shop){const x=V.shopping.find(x=>x.id===d.shop);if(x){if(!x.done)Sounds.bubbles(b);send('shop_tick',{id:x.id,done:!x.done});back(`[data-shop="${esq(x.id)}"]`)}}
@@ -150,7 +165,7 @@ let touched=Date.now();
 function tick(){
   if(!dlg.open)draw();
   const idle=Date.now()-touched,h=new Date().getHours();
-  if(idle>120000){if(dlg.open)dlg.close();S.draft='';if(S.page!=='home'||S.at)location.hash==='#home'?go('home'):location.hash='home'}
+  if(idle>120000){if(dlg.open)dlg.close();S.draft='';if(S.page!=='home'||S.at)location.hash==='#home'?go('home'):location.hash='home';else if($('.strip')?.scrollLeft)$('.strip').scrollTo({left:0,behavior:'smooth'})}
   $('#night').hidden=!((h>=21||h<6)&&idle>60000);
 }
 ['pointerdown','keydown'].forEach(n=>addEventListener(n,()=>{touched=Date.now();$('#night').hidden=true},true));
@@ -172,6 +187,7 @@ function setup(){V=M.blank(app.view);gate(`<h1>Family pictures</h1><p>${V.people
   $('#gate').onchange=async e=>{const p=V.people[e.target.dataset.i],f=e.target.files?.[0];if(!p||!f)return;$('#msg').textContent='Saving…';try{await app.savePicture(slug(p.id),await shrink(f));$('#msg').textContent=p.name+'’s picture is saved.'}catch(x){$('#msg').textContent='That didn’t save: '+(x.message||'try again')}};
   $('#so').onclick=async()=>{await app.signOut();location.href=location.pathname}}
 async function loadPics(){for(const p of V.people)if(!pics[p.id]){const u=await app.picture(slug(p.id)).catch(()=>'');if(u)pics[p.id]=u}draw()}
+async function loadSounds(){for(const n of ['goat','song'])if(!Sounds.has(n)){const b=await app.file(n+'.m4a').catch(()=>null);if(b)Sounds.load(n,await b.arrayBuffer())}draw()}
 async function boot(){
   if(!DEMO){let c;try{c=await app.who()}catch(_){gate('<h1>Can’t connect</h1><p>Check the internet, then try again.</p><button class="btn" onclick="location.reload()">Try again</button>');return}
     if(!c)return signIn();
@@ -179,8 +195,8 @@ async function boot(){
     if(c.role!=='family')return stop('Use the iPad’s own sign-in','This screen stays signed in where everyone can use it, so it only opens with the family iPad’s account.');
     $('#gate').hidden=true;$('#gate').innerHTML='';$('#app').hidden=false;$('#app').style.display=''}
   go(decodeURIComponent(location.hash.slice(1))||'home');
-  if(!DEMO){let had='';app.start(()=>{if(!dlg.open)draw();const now_=V.people.map(p=>p.id).join();if(now_!==had){had=now_;loadPics();weather()}})}
-  setInterval(tick,10000);setInterval(weather,18e5);if(!DEMO)setInterval(loadPics,3e5);weather();awake();
+  if(!DEMO){let had='';app.start(()=>{if(!dlg.open)draw();const now_=V.people.map(p=>p.id).join();if(now_!==had){had=now_;loadPics();loadSounds();weather()}})}
+  setInterval(tick,10000);setInterval(weather,18e5);if(!DEMO)setInterval(()=>{loadPics();loadSounds()},3e5);weather();awake();
 }
 boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

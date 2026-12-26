@@ -28,3 +28,8 @@ test('kids shown as here only on days at our house',()=>{const assert=require('n
 
 test('paydays repeat both ways from one known date',()=>{const assert=require('node:assert'),M=require('../family/model.js'),d=(a,b)=>M.paydays([{person:'k',next:'2027-02-02',every:14}],a,b).map(e=>e.date);
   assert.deepEqual(d('2027-01-10','2027-03-05'),['2027-01-19','2027-02-02','2027-02-16','2027-03-02']);assert.deepEqual(d('2027-02-02','2027-02-02'),['2027-02-02']);assert.deepEqual(d('2027-02-03','2027-02-03'),[]);assert.deepEqual(M.paydays([{person:'k',next:'',every:14},{next:'2027-02-02',every:0},null],'2027-01-01','2027-12-01'),[])});
+
+test('kid-free from when the last one leaves until the first is back',()=>{const assert=require('node:assert'),M=require('../family/model.js'),m=(date,time,home)=>({date:'2027-02-0'+date,time,home,to:''});
+  const v=M.blank({people:[{id:'a',kind:'kid'},{id:'b',kind:'kid'},{id:'g',kind:'grown'}],moves:{a:[m(1,'08:00',true),m(3,'08:30',false),m(6,'08:30',true)],b:[m(1,'08:00',true),m(4,'16:00',false),m(5,'09:00',true)]}}),k=n=>'2027-02-0'+n;
+  assert.deepEqual([2,3,4,5].map(n=>M.freeNight(v,k(n))),[false,false,true,false]);assert.equal(M.nextFree(v,k(1)),k(4));assert.equal(M.freeNow(v,k(4),900),false);assert.equal(M.freeNow(v,k(4),960),true);assert.equal(M.freeNow(v,k(5),480),true);assert.equal(M.freeNow(v,k(5),545),false);
+  assert.equal(M.nextFree(M.blank({people:[{id:'a',kind:'kid'}]}),k(1)),'')});

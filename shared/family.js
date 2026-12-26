@@ -60,13 +60,14 @@ window.FamilyApp=function(app){
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});addEventListener('online',refresh)}
 
   /* private pictures: <household>/<name>.webp in the "family" store, with a copy kept for offline */
-  async function picture(name){const path=C.hid+'/'+name+'.webp',req=new Request(location.origin+'/__'+app+'/'+encodeURIComponent(name));
+  async function file(name){const path=C.hid+'/'+name,req=new Request(location.origin+'/__'+app+'/'+encodeURIComponent(name));
     let box=null;try{box=await caches.open(K('pics'))}catch(_){}
     const r=await sb.storage.from('family').download(path);
-    if(!r.error&&r.data){try{box&&await box.put(req,new Response(r.data))}catch(_){}return URL.createObjectURL(r.data)}
-    const hit=box&&await box.match(req);return hit?URL.createObjectURL(await hit.blob()):''}
+    if(!r.error&&r.data){try{box&&await box.put(req,new Response(r.data))}catch(_){}return r.data}
+    const hit=box&&await box.match(req);return hit?hit.blob():null}
+  async function picture(name){const b=await file(name+'.webp');return b?URL.createObjectURL(b):''}
   async function savePicture(name,blob){const r=await sb.storage.from('family').upload(C.hid+'/'+name+'.webp',blob,{upsert:true,contentType:'image/webp'});if(r.error)throw r.error}
 
-  return {signIn,signOut,who,send,pending,refresh,start,picture,savePicture,get view(){return view},get settings(){return settings},get online(){return ok}};
+  return {signIn,signOut,who,send,pending,refresh,start,file,picture,savePicture,get view(){return view},get settings(){return settings},get online(){return ok}};
 };
 })();

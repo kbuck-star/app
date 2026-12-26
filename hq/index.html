@@ -139,6 +139,8 @@ async function remoteRow(sb,C){
   if(C.role==='kid'){const v=await sb.from('kid_views').select('data,updated_at').eq('household_id',C.hid).eq('child',C.child).maybeSingle();if(v.error)throw v.error;if(!v.data)return null;return {data:v.data.data,at:v.data.updated_at}}
   const k=await sb.from('hq_kids').select('data,updated_at').eq('household_id',C.hid).maybeSingle();
   const a=await sb.from('hq_state').select('data,updated_at').eq('household_id',C.hid).maybeSingle();
+  /* a failed read is not the same as an empty family copy: never carry on and save over it */
+  if(a.error)throw a.error;if(k.error)throw k.error;
   if(!a.data)return null;
   const d=Object.assign({},a.data.data);
   if(k.data&&k.data.updated_at>a.data.updated_at)for(const x of KID_KEYS)if(x in k.data.data)d[x]=k.data.data[x];
@@ -201,10 +203,12 @@ async function appFile(){
 async function openHQ(){
   if(CAMOS&&C.role!=='kid'){starting=false;show('<h1>My HQ is for Cam</h1><p class="muted">This only opens when Cam is signed in to CamOS.</p>');return}
   busy('Opening HQ');
-  let remote=null;try{remote=await remoteRow(sb,C)}catch(_){}
+  let remote=null,offline=false;try{remote=await remoteRow(sb,C)}catch(_){offline=true}
   /* a different person signed in on this device: start clean */
   if(localStorage.getItem('hq-sync-user')!==C.uid){[KEY,'hq-sync-base','hq-sync-at'].forEach(k=>localStorage.removeItem(k));localStorage.setItem('hq-sync-user',C.uid)}
   const baseAt=localStorage.getItem('hq-sync-at')||'';
+  /* with no copy of its own, this device would start from the old records inside the HQ file */
+  if(offline&&C.role!=='kid'&&!localStorage.getItem('hq-sync-base')){starting=false;show('<h1>Can\'t reach your records</h1><p class="muted">Nothing is lost. Check the internet, then try again.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>openHQ();return}
   if(C.role==='kid'){
     /* a kid's page always shows the family's latest copy; only First-Then board progress on the same board is kept */
     if(!remote){starting=false;show('<h1>Your HQ isn\'t ready yet</h1><p class="muted">Ask Mum to open HQ once, then try again.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>{starting=false;openHQ()};return}
@@ -217,7 +221,7 @@ async function openHQ(){
     const localRaw=localStorage.getItem(KEY),baseRaw=localStorage.getItem('hq-sync-base');
     let next=remote.data;
     if(localRaw&&baseRaw&&localRaw!==baseRaw){try{next=merge3(JSON.parse(baseRaw),JSON.parse(localRaw),remote.data)}catch(_){}}
-    const txt=JSON.stringify(next);localStorage.setItem(KEY,txt);localStorage.setItem('hq-sync-base',txt);localStorage.setItem('hq-sync-at',remote.at);
+    const txt=JSON.stringify(next);localStorage.setItem(KEY,txt);localStorage.setItem('hq-sync-base',JSON.stringify(remote.data));localStorage.setItem('hq-sync-at',remote.at); /* the base is what the server has, so changes made here still get sent */
   }
   let html=null;try{html=await appFile()}catch(e){}
   if(!html){
@@ -285,7 +289,8 @@ async function push(){if(C.role==='kid'){dirty=false;return}if(pushing){clearTim
   if(baseTxt&&sig(C,local)===sig(C,JSON.parse(baseTxt))){dirty=false;note('Synced');return}
   var baseAt=localStorage.getItem('hq-sync-at')||'',reload=false;
   var r=await remoteRow(sb,C);
-  if(r&&r.at!==baseAt){var base=JSON.parse(baseTxt||'{}');local=merge3(base,local,r.data);setItem.call(localStorage,KEY,JSON.stringify(local));reload=true}
+  if(r&&!baseTxt){setItem.call(localStorage,KEY,JSON.stringify(r.data));setItem.call(localStorage,'hq-sync-base',JSON.stringify(r.data));setItem.call(localStorage,'hq-sync-at',r.at);dirty=false;location.reload();return}
+  if(r&&r.at!==baseAt){var base=JSON.parse(baseTxt);local=merge3(base,local,r.data);setItem.call(localStorage,KEY,JSON.stringify(local));reload=true}
   var at=await writeRemote(sb,C,local);
   setItem.call(localStorage,'hq-sync-base',JSON.stringify(local));setItem.call(localStorage,'hq-sync-at',at);dirty=false;
   note('Synced · '+new Date().toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'}));
@@ -295,6 +300,7 @@ async function push(){if(C.role==='kid'){dirty=false;return}if(pushing){clearTim
 async function check(){if(dirty||pushing||document.visibilityState!=='visible')return;try{var r=await remoteRow(sb,C);if(r&&r.at!==(localStorage.getItem('hq-sync-at')||'')){toast('New changes from the family. Refreshing…');setTimeout(function(){location.reload()},1200)}}catch(e){}}
 document.addEventListener('visibilitychange',check);setInterval(check,60000);
 window.addEventListener('pagehide',function(){if(dirty)push()});
+if(C.role!=='kid')window.addEventListener('load',function(){setTimeout(push,1500)}); /* anything left unsent last time */
 window.HQ_LINK={sb:sb,C:C,push:push,dirty:function(){return dirty},toast:toast}; /* for family-sync.js */
 /* grown-ups: bring in what the kids did (routine steps in CamOS, board ticks) and keep each kid's own copy fresh */
 var evBusy=false,viewsDone=false;

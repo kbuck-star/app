@@ -117,6 +117,13 @@ function sayings(){if(lines)return lines;lines={};
   try{const t=[...document.scripts].map(s=>s.src?'':s.textContent).find(s=>s.includes('var SAYS={')&&s.includes('var VOICE={'));if(!t)return lines;
     const a=t.indexOf('var SAYS='),b=t.indexOf('var last=',a);lines=new Function(t.slice(a,b)+';return {says:SAYS,voices:VOICE}')()}catch(e){lines={}}
   return lines}
+/* HQ's own sounds, copied once from its private page to the family's private store so the iPad can play them */
+let sounds=false;
+async function sendSounds(){if(sounds||C.role!=='owner')return;sounds=true;
+  const l=await sb.storage.from('family').list(C.hid);if(l.error)throw l.error;const have=l.data.map(x=>x.name);
+  for(const [v,name] of [['GOAT_CLIP','goat.m4a'],['SONG','song.m4a']]){if(have.includes(name))continue;
+    const s=[...document.scripts].find(s=>!s.src&&s.textContent.includes('var '+v+"='data:audio/")),m=s&&new RegExp('var '+v+"='(data:audio/[^']+)'").exec(s.textContent);if(!m)continue;
+    const r=await sb.storage.from('family').upload(C.hid+'/'+name,await (await fetch(m[1])).blob(),{contentType:'audio/mp4'});if(r.error)throw r.error}}
 let busy=false,last='';
 const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('dialog[open]')};
 async function writeView(H){const data=familyView(H),s=JSON.stringify(data);if(s===last)return;
@@ -135,6 +142,6 @@ async function run(){
     if(n)L.toast('⭐ '+n+' ticked off on the iPad');
   }catch(e){console.warn('Family wall:',e&&e.message)}finally{busy=false}
 }
-window.addEventListener('load',()=>setTimeout(run,3000));setInterval(run,30000);
+window.addEventListener('load',()=>{setTimeout(run,3000);setTimeout(()=>sendSounds().catch(e=>console.warn('Family sounds:',e&&e.message)),6000)});setInterval(run,30000);
 document.addEventListener('visibilitychange',run);
 })();

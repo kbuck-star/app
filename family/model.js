@@ -62,6 +62,12 @@ function hereOn(v,p,k){const l=list(v.moves[p]).slice().sort((a,b)=>(a.date+(a.t
 /* paydays from one known date: [{person,next:'2027-02-02',every:14}]. Only the day is ever stored, never an amount. */
 function paydays(l,a,b){const out=[];for(const p of list(l)){const n=Math.round(+p?.every);if(!/^\d{4}-\d\d-\d\d$/.test(p?.next||'')||!(n>=7))continue;
   for(let k=add(p.next,Math.ceil(between(p.next,a)/n)*n);k<=b;k=add(k,n))out.push({id:'pay-'+p.person+'-'+k,date:k,time:'',title:'Payday',person:p.person||'',note:''})}return out}
+/* kid-free: every child is known to be at their other house. Nights are judged at 8 pm. */
+const kids=v=>v.people.filter(p=>p.kind==='kid');
+const freeNight=(v,k)=>kids(v).length>0&&kids(v).every(p=>away(v,p.id,k,1200));
+/* right now: from when the last one leaves until the first one is back */
+const freeNow=(v,k,now)=>kids(v).length>0&&kids(v).every(p=>away(v,p.id,k,now))&&(freeNight(v,k)||freeNight(v,add(k,-1)));
+function nextFree(v,k){for(let i=0;i<90;i++)if(freeNight(v,add(k,i)))return add(k,i);return ''}
 const isMove=e=>/^move-/.test(e.id);
 /* a kid's board for half the day: one thing now, one next, the rest later. To-dos with no set time sit in the current half. */
 function board(v,k,p,now,half){const cur=now<840?'Morning':'Evening';half=half||cur;const at=half===cur?now:half==='Morning'?480:1080,gone=away(v,p,k,at);
@@ -77,6 +83,6 @@ const nextUp=(v,k,now)=>eventsOn(v,k).find(e=>e.time&&mins(e.time)>=now)||null;
 const sleeps=n=>n<=0?'Today':n+(n===1?' sleep':' sleeps');
 const until=m=>m<1?'Now':m<60?'In '+m+' min':'In '+Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
 
-const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,hereOn,paydays,isMove,board,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
+const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,freeNight,freeNow,nextFree,hereOn,paydays,isMove,board,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
 if(typeof module==='object'&&module.exports)module.exports=M;else root.Model=M;
 })(typeof self!=='undefined'?self:this);
