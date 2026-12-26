@@ -224,7 +224,7 @@ async function openHQ(){
     if(C.role==='owner'){setupScreen(!!remote);return}
     starting=false;show('<h1>HQ isn\'t ready yet</h1><p class="muted">Annie is still setting it up. Try again soon.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>openHQ();return;
   }
-  const inject='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script><script>window.HQ_SYNC='+JSON.stringify(Object.assign({url:SB_URL,key:SB_KEY},C,CAMOS?{storageKey:'camos-auth',camos:true}:{}))+';<\/script><script>'+SYNC_SRC+'<\/script>'+(C.role==='kid'?'':'<script src="family-sync.js"><\/script><script src="calendar-names.js"><\/script><script src="skip-appointments.js"><\/script>');
+  const inject='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script><script>window.HQ_SYNC='+JSON.stringify(Object.assign({url:SB_URL,key:SB_KEY},C,CAMOS?{storageKey:'camos-auth',camos:true}:{}))+';<\/script><script>'+SYNC_SRC+'<\/script>'+(C.role==='kid'?'':'<script src="family-sync.js"><\/script><script src="calendar-names.js"><\/script><script src="skip-appointments.js"><\/script><script src="../family/model.js"><\/script><script src="paydays.js"><\/script>');
   const i=html.search(/<head[^>]*>/i);
   if(i>=0){const j=html.indexOf('>',i)+1;html=html.slice(0,j)+inject+html.slice(j)}else html=inject+html;
   document.open();document.write(html);document.close();

@@ -25,3 +25,6 @@ test('now, next, later by half of the day',()=>{const assert=require('node:asser
 
 test('kids shown as here only on days at our house',()=>{const assert=require('node:assert'),M=require('../family/model.js'),v=M.blank({moves:{k:[{date:'2027-02-01',time:'08:30',to:'Home',home:true},{date:'2027-02-03',time:'16:00',to:'Nan',home:false},{date:'2027-02-05',time:'08:30',to:'Home',home:true}]}}),h=k=>M.hereOn(v,'k','2027-02-0'+k);
   assert.deepEqual([1,2,3,4,5,6].map(h),[{from:'08:30'},{},{to:'16:00'},null,{from:'08:30'},{}]);assert.equal(M.hereOn(v,'k','2027-01-20'),null);assert.equal(M.hereOn(v,'x','2027-02-02'),null)});
+
+test('paydays repeat both ways from one known date',()=>{const assert=require('node:assert'),M=require('../family/model.js'),d=(a,b)=>M.paydays([{person:'k',next:'2027-02-02',every:14}],a,b).map(e=>e.date);
+  assert.deepEqual(d('2027-01-10','2027-03-05'),['2027-01-19','2027-02-02','2027-02-16','2027-03-02']);assert.deepEqual(d('2027-02-02','2027-02-02'),['2027-02-02']);assert.deepEqual(d('2027-02-03','2027-02-03'),[]);assert.deepEqual(M.paydays([{person:'k',next:'',every:14},{next:'2027-02-02',every:0},null],'2027-01-01','2027-12-01'),[])});

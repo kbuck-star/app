@@ -59,6 +59,9 @@ function away(v,p,k,now){const m=list(v.moves[p]).filter(m=>m.date<k||(m.date===
 /* is a child at our house on this day? null if not, or if it isn't known. from/to are set when they come or go that day. */
 function hereOn(v,p,k){const l=list(v.moves[p]).slice().sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),before=l.filter(m=>m.date<k).pop(),was=!!before&&before.home===true,day=l.filter(m=>m.date===k);
   if(!was&&!day.some(m=>m.home))return null;const last=day[day.length-1],r={};if(last&&last.home){if(!was)r.from=day.find(m=>m.home).time||''}else if(last)r.to=last.time||'';return r}
+/* paydays from one known date: [{person,next:'2027-02-02',every:14}]. Only the day is ever stored, never an amount. */
+function paydays(l,a,b){const out=[];for(const p of list(l)){const n=Math.round(+p?.every);if(!/^\d{4}-\d\d-\d\d$/.test(p?.next||'')||!(n>=7))continue;
+  for(let k=add(p.next,Math.ceil(between(p.next,a)/n)*n);k<=b;k=add(k,n))out.push({id:'pay-'+p.person+'-'+k,date:k,time:'',title:'Payday',person:p.person||'',note:''})}return out}
 const isMove=e=>/^move-/.test(e.id);
 /* a kid's board for half the day: one thing now, one next, the rest later. To-dos with no set time sit in the current half. */
 function board(v,k,p,now,half){const cur=now<840?'Morning':'Evening';half=half||cur;const at=half===cur?now:half==='Morning'?480:1080,gone=away(v,p,k,at);
@@ -74,6 +77,6 @@ const nextUp=(v,k,now)=>eventsOn(v,k).find(e=>e.time&&mins(e.time)>=now)||null;
 const sleeps=n=>n<=0?'Today':n+(n===1?' sleep':' sleeps');
 const until=m=>m<1?'Now':m<60?'In '+m+' min':'In '+Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
 
-const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,hereOn,isMove,board,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
+const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,hereOn,paydays,isMove,board,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
 if(typeof module==='object'&&module.exports)module.exports=M;else root.Model=M;
 })(typeof self!=='undefined'?self:this);

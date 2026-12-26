@@ -87,6 +87,7 @@ const needs=()=>V.ideas.find(x=>x.title===V.meals[today()])?.needs||[];
 let lastHtml='';
 function draw(top){
   V=DEMO?M.applyEvents(demo.view,demo.evs):M.applyEvents(app.view,app.pending());
+  if(V.people.length)V.events=[...V.events,...M.paydays((DEMO?V:app.settings).paydays,M.add(today(),-60),M.add(today(),180))];
   $('nav').innerHTML=NAV.map(([k,l,p])=>`<button data-go="${k}" ${k===S.page?'aria-current="page"':''}><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${l}</button>`).join('');
   let h=S.page.startsWith('p-')?P.person(S.page.slice(2)):(P[S.page]||P.home)();
   if(!V.people.length)h='<h1>Nearly there</h1><p class="big">Waiting for HQ to send the family’s calendar. Open HQ on the computer once.</p>';
