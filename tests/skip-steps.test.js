@@ -15,3 +15,8 @@ test('the same taps brought in twice change nothing',()=>{const d=db(),e=[kid('a
 test('a skip for a step that no longer exists gives nothing',()=>{const d=db();ways.CamOS(d,'gone',1);assert.equal(sum(d),0)});
 test('HQ does not turn a skip into a point',()=>{const d=db();d.routineChecks.push({id:'x',step:'a',date:D,skip:true});settle(d,'a',D,D+'T08:00',M);assert.equal(sum(d),0)});
 test('the wall: skip, do it, undo',()=>{assert.deepEqual(wall([pad('a',1)]),[5,true,true]);assert.deepEqual(wall([pad('a',1),pad('a')]),[6,true,false]);assert.deepEqual(wall([pad('a',1),pad('a',0,1)]),[5,false,false]);assert.deepEqual(wall([pad('a'),pad('a',1)]),[6,true,false]);assert.deepEqual(wall([pad('a'),pad('a',0,1)]),[5,false,false])});
+/* a step only a grown-up can skip */
+const locked=()=>{const d=db();d.routines[0].skipBy='hq';return d};
+for(const [w,go] of Object.entries(ways))test(w+': a skip on a grown-ups-only step is ignored, a tick still counts',()=>{const d=locked();go(d,'a',1);assert.equal(state(d,'a'),'');assert.equal(sum(d),0);go(d,'b',1);assert.equal(state(d,'b'),'skip');go(d,'a');assert.equal(state(d,'a'),'done');assert.ok(sum(d)>0)});
+test('a grown-up skipping it in HQ stays, and a kid can still do it after',()=>{const d=locked();d.routineChecks.push({id:'x',step:'a',date:D,event:'h',skip:true});ways.CamOS(d,'a',1);ways.iPad(d,'a',1);assert.equal(state(d,'a'),'skip');assert.equal(sum(d),0);ways.CamOS(d,'a');assert.equal(state(d,'a'),'done')});
+test('the wall ignores a skip on a grown-ups-only step',()=>{const v=M.applyEvents(M.blank({jobs:[{id:'r-a',person:'k',done:[],grown:true}],points:{k:5}}),[pad('a',1)]);assert.equal(M.isDone(v.jobs[0],D),false);assert.equal(v.points.k,5)});
