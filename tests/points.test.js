@@ -1,0 +1,9 @@
+/* Made-up records. */
+const test=require('node:test'),assert=require('node:assert'),{foods,taste,untaste,bonus,keepLeftovers}=require('../hq/points.js');
+let i=0;const uid=()=>'u'+i++,W='2027-02-02T08:00',sum=d=>d.points.reduce((a,p)=>a+p.amount,0),go=(d,f,n)=>{let r;while(n--)r=taste(d,'Kid',f,W,uid);return r};
+test('ten tastes of one food is 10 points and 5 bonus, once',()=>{const d={points:[]};go(d,'Shake',9);assert.equal(sum(d),9);assert.equal(go(d,'Shake',1).done,true);assert.equal(sum(d),15);assert.equal(go(d,'Shake',3),null);assert.equal(sum(d),15)});
+test('foods are counted apart, and spelling or capitals do not split one food',()=>{const d={points:[]};go(d,'Shake',5);go(d,'Peas',5);assert.equal(sum(d),10);go(d,' shake ',4);go(d,'SHAKE',1);assert.equal(sum(d),20);assert.deepEqual(foods(d.points,'Kid').map(f=>f.food+f.n).sort(),['Peas5','Shake10']);assert.deepEqual(foods(d.points,'Other'),[])});
+test('undoing the tenth taste takes the bonus back, and it can be earned again',()=>{const d={points:[]};go(d,'Shake',10);assert.equal(untaste(d,'Kid','shake'),true);assert.equal(sum(d),9);go(d,'Shake',1);assert.equal(sum(d),15);assert.equal(untaste(d,'Kid','Peas'),false)});
+test('an empty food gives nothing',()=>{const d={points:[]};assert.equal(taste(d,'Kid','  ',W,uid),null);assert.equal(sum(d),0)});
+test('bonus points keep their reason and stay sensible',()=>{const d={points:[]};assert.equal(bonus(d,'Kid',3,'Being kind',W,uid),true);assert.equal(d.points[0].label,'Being kind');for(const n of [0,-5,999,'x'])assert.equal(bonus(d,'Kid',n,'',W,uid),false);assert.equal(sum(d),3)});
+test('claiming keeps the leftovers and the food counts',()=>{const d={points:[]};bonus(d,'Kid',50,'a',W,uid);go(d,'Shake',4);const before=new Set(d.points.map(p=>p.id));d.points.push({id:'c',person:'Kid',kind:'claim',amount:-54});assert.equal(keepLeftovers(d,before,'Kid',40),true);assert.equal(sum(d),14);assert.equal(foods(d.points,'Kid')[0].n,4)});
