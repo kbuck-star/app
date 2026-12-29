@@ -4,7 +4,7 @@
    { people:[{id,name,kind:'kid'|'grown'}],
      events:[{id,date:'2027-02-02',time:'09:30'|'',title,person:id|'',note}],
      moves:{personId:[{date,time,to,home:true|false}]},          next house changes, in date order
-     jobs:[{id,person,title,part:'Morning'|'Evening'|'',when:'Morning'|'Evening'|'day'|'once',award:1,days:[0-6]|null,only:'school'|'home'|'',sym:'🍞',done:['2027-02-02']}],
+     jobs:[{id,person,title,part:'Morning'|'Evening'|'',when:'Morning'|'Evening'|'day'|'once',award:1,days:[0-6]|null,only:'school'|'home'|'',sym:'🍞',done:['2027-02-02'],skip:['2027-02-02']}],
      says:{personId:['…']}, voices:{personId:[rate,pitch]},
      points:{personId:27}, goals:{personId:{at:50,label}},
      meals:{'2027-02-02':'Tacos'}, ideas:[{title,needs:[]}],
@@ -40,9 +40,12 @@ function applyEvents(view,evs){
   for(const e of evs){const p=e.payload||{};
     if(e.kind==='chore_done'||e.kind==='chore_undo'){
       const j=v.jobs.find(x=>x.id===p.job);if(!j||!p.date)continue;
-      j.done=list(j.done);const was=j.done.includes(p.date),want=e.kind==='chore_done';
-      if(was===want)continue;
-      j.done=want?[...j.done,p.date]:j.done.filter(x=>x!==p.date);
+      /* skipped counts as finished but gives no point. Doing it after all turns the skip into a tick. */
+      j.done=list(j.done);const was=j.done.includes(p.date),want=e.kind==='chore_done',skipped=isSkipped(j,p.date);
+      if(was===want&&!(want&&skipped&&!p.skip))continue;
+      j.skip=list(j.skip).filter(x=>x!==p.date);if(want&&p.skip)j.skip.push(p.date);
+      if(was!==want)j.done=want?[...j.done,p.date]:j.done.filter(x=>x!==p.date);
+      if(want?p.skip:skipped)continue;
       if(j.person in v.points)v.points[j.person]=Math.max(0,v.points[j.person]+(want?1:-1)*(j.award??1));
     }else if(e.kind==='todo_save'){
       if(!p.job||!p.title||!p.person)continue;const j=v.jobs.find(x=>x.id===p.job),set={person:p.person,title:String(p.title),when:p.when,part:p.when==='Morning'||p.when==='Evening'?p.when:''};
@@ -85,7 +88,7 @@ function board(v,k,p,now,half){const cur=now<840?'Morning':'Evening';half=half||
   return {half,gone,all,done:all.filter(j=>isDone(j,k)),now:left[0]||null,next:left[1]||null,later:left.slice(2)}}
 /* how often a to-do comes up also decides where HQ keeps it, and so how its id starts */
 const todoId=(when,person,id)=>when==='once'?'t-'+id+'-'+person:(when==='day'?'q-':'r-')+id;
-const isDone=(j,k)=>list(j.done).includes(k);
+const isDone=(j,k)=>list(j.done).includes(k),isSkipped=(j,k)=>list(j.skip).includes(k);
 /* the next change of house: today's counts until it is over */
 function nextMove(v,p,k,now){return list(v.moves[p]).filter(m=>m.date>k||(m.date===k&&(!m.time||now==null||mins(m.time)>now))).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0]||null}
 function houseOn(v,p,k){const m=list(v.moves[p]).filter(m=>m.date<=k).sort((a,b)=>a.date.localeCompare(b.date)).pop();return m?m.to:''}
@@ -93,6 +96,6 @@ const nextUp=(v,k,now)=>eventsOn(v,k).find(e=>e.time&&mins(e.time)>=now)||null;
 const sleeps=n=>n<=0?'Today':n+(n===1?' sleep':' sleeps');
 const until=m=>m<1?'Now':m<60?'In '+m+' min':'In '+Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
 
-const M={schoolDay,due,key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,freeNight,freeNow,nextFree,hereOn,paydays,isMove,board,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
+const M={schoolDay,due,key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,freeNight,freeNow,nextFree,hereOn,paydays,isMove,board,todoId,isDone,isSkipped,nextMove,houseOn,nextUp,sleeps,until};
 if(typeof module==='object'&&module.exports)module.exports=M;else root.Model=M;
 })(typeof self!=='undefined'?self:this);

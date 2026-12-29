@@ -236,3 +236,4 @@ body.love{--bg:#fff1f6;--wash:#ffe0eb;--line:#f7c6d8;--ink:#5a1030;--soft:#8a3f5
 .ico.sym{font-size:24px;line-height:1}.card .ico.sym{font-size:42px}.c-now .ico.sym{font-size:54px}.big1 .ico.sym{font-size:34px}
 /* Later is only for looking ahead: room for the words, no circle */
 .board .job{font-size:16px;gap:8px;padding:8px 10px}.board .job .tick{display:none}
+.skipb{width:100%;margin-top:10px}.skipq{margin-top:10px;display:grid;gap:8px}.skipq p{margin:0;font-size:18px;font-weight:600}
