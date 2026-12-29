@@ -4,7 +4,7 @@
    { people:[{id,name,kind:'kid'|'grown'}],
      events:[{id,date:'2027-02-02',time:'09:30'|'',title,person:id|'',note}],
      moves:{personId:[{date,time,to,home:true|false}]},          next house changes, in date order
-     jobs:[{id,person,title,part:'Morning'|'Evening'|'',when:'Morning'|'Evening'|'day'|'once',award:1,days:[0-6]|null,only:'school'|'home'|'',sym:'🍞',done:['2027-02-02'],skip:['2027-02-02']}],
+     jobs:[{id,person,title,part:'Morning'|'Evening'|'',when:'Morning'|'Evening'|'day'|'once',award:1,days:[0-6]|null,only:'school'|'home'|'',sym:'🍞',done:['2027-02-02'],skip:['2027-02-02'],grown:true}],
      says:{personId:['…']}, voices:{personId:[rate,pitch]},
      points:{personId:27}, goals:{personId:{at:50,label}},
      meals:{'2027-02-02':'Tacos'}, ideas:[{title,needs:[]}],
@@ -41,6 +41,7 @@ function applyEvents(view,evs){
     if(e.kind==='chore_done'||e.kind==='chore_undo'){
       const j=v.jobs.find(x=>x.id===p.job);if(!j||!p.date)continue;
       /* skipped counts as finished but gives no point. Doing it after all turns the skip into a tick. */
+      if(p.skip&&j.grown)continue;
       j.done=list(j.done);const was=j.done.includes(p.date),want=e.kind==='chore_done',skipped=isSkipped(j,p.date);
       if(was===want&&!(want&&skipped&&!p.skip))continue;
       j.skip=list(j.skip).filter(x=>x!==p.date);if(want&&p.skip)j.skip.push(p.date);

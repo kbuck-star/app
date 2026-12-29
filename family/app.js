@@ -25,7 +25,7 @@ const pill=e=>`<button class="pill ${col(e.person)}" data-ev="${esc(e.id)}">${ic
 const J=j=>j.sym?`<span class="ico sym" aria-hidden="true">${esc(j.sym)}</span>`:I(j.title,'star');
 const job=(j,big)=>`<button class="job ${big?'big1 ':''}${col(j.person)}" data-job="${esc(j.id)}" aria-pressed="${M.isDone(j,today())}"><span class="tick">${TICK}</span><span>${esc(j.title)}${M.isSkipped(j,today())?'<small>Skipped</small>':''}</span>${J(j)}</button>`;
 /* only a kid's own steps can be skipped, and it asks first */
-const skipBox=j=>!j||!j.id.startsWith('r-')?'':S.skip===j.id?`<div class="skipq"><p>Skip this step? You won’t get a point for it.</p><button class="btn" data-skipyes="${esc(j.id)}">Yes, skip it</button><button class="btn q" data-skip="">No, go back</button></div>`:`<button class="btn q skipb" data-skip="${esc(j.id)}">Skip this step</button>`;
+const skipBox=j=>!j||!j.id.startsWith('r-')?'':j.grown?'<p class="s">Ask a grown-up if you don’t need this step today.</p>':S.skip===j.id?`<div class="skipq"><p>Skip this step? You won’t get a point for it.</p><button class="btn" data-skipyes="${esc(j.id)}">Yes, skip it</button><button class="btn q" data-skip="">No, go back</button></div>`:`<button class="btn q skipb" data-skip="${esc(j.id)}">Skip this step</button>`;
 const next=e=>`<button class="next ${col(e.person)}" data-ev="${esc(e.id)}">${I(e.title)}<span class="tx"><b>${esc(e.title)}</b><span>${M.clock(e.time)} · ${esc(name(e.person))}</span></span><span class="in">${ic('clock')}${M.until(M.mins(e.time)-now())}</span></button>`;
 const WHEN={once:'Just once',day:'Every day',Morning:'Every morning',Evening:'Every evening'};
 const addBtn=id=>`<button class="mini" data-add="${esc(id)}" aria-label="Add to ${esc(name(id))}’s list"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>`;
@@ -124,7 +124,7 @@ document.addEventListener('click',e=>{if(e.target===dlg)return dlg.close();const
   else if(d.job){const j=V.jobs.find(x=>x.id===d.job);if(!j)return;const was=M.isDone(j,today());if(!was)Sounds.bubbles(b);send(was?'chore_undo':'chore_done',{job:j.id,date:today()});if(!was&&(person(j.person)?.kind==='kid'?M.board(V,today(),j.person,now(),S.half).all:M.jobsOn(V,today(),j.person,now())).every(x=>M.isDone(x,today())))person(j.person)?.kind==='kid'?Sounds.goat():Sounds.chime();back(`[data-job="${esq(j.id)}"]`);
     if(!was)document.querySelectorAll(`.full,h2 [data-who="${esq(j.person)}"]`).forEach(x=>x.classList.add('bob'))}
   else if('skip' in d){const was=S.skip;S.skip=d.skip;S.skipAt=Date.now();draw();back(d.skip?'[data-skip=""]':`[data-skip="${esq(was||'')}"]`)}
-  else if(d.skipyes){if(Date.now()-S.skipAt<700)return;const j=V.jobs.find(x=>x.id===d.skipyes);S.skip='';if(!j||M.isDone(j,today()))return draw();send('chore_done',{job:j.id,date:today(),skip:true});
+  else if(d.skipyes){if(Date.now()-S.skipAt<700)return;const j=V.jobs.find(x=>x.id===d.skipyes);S.skip='';if(!j||j.grown||M.isDone(j,today()))return draw();send('chore_done',{job:j.id,date:today(),skip:true});
     const all=M.board(V,today(),j.person,now(),S.half).all;if(all.every(x=>M.isDone(x,today()))&&all.some(x=>!M.isSkipped(x,today())))Sounds.goat()}
   else if(d.say){say(d.say);draw();back(`[data-say="${esq(d.say)}"]`)}
   else if(d.add)todoForm(null,d.add);
