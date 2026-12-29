@@ -1,0 +1,51 @@
+/* Runs inside HQ. Routine steps can be for school days only, or for weekends and holidays only,
+   and every step ticked gives one point wherever it was ticked (CamOS, the iPad or here). */
+(function(){
+/* lay ticks HQ hasn't picked up yet over a set of records: one tick and one point per step per day */
+function layTicks(db,evs){let n=0;
+  for(const k of ['routineChecks','points'])if(!Array.isArray(db[k]))db[k]=[];
+  for(const e of evs||[]){const p=e.payload||{},job=String(p.job||''),id=job.slice(2),want=e.kind==='chore_done',eid='k-'+e.id;if(!p.date)continue;
+    if(job.startsWith('r-')){const r=(db.routines||[]).find(x=>x.id===id);if(!r)continue;
+      const mine=c=>c.step===id&&c.date===p.date;if(db.routineChecks.some(mine)===want)continue;n++;
+      if(want){db.routineChecks.push({id:eid,step:id,date:p.date,event:e.id});if(!r.food)db.points.push({id:eid,person:r.person,when:p.date+'T12:00',amount:1,label:'Routine step: '+r.title,kind:'routine-step',event:e.id})}
+      else{const was=db.routineChecks.filter(mine).map(c=>c.event).filter(Boolean);db.routineChecks=db.routineChecks.filter(c=>!mine(c));db.points=db.points.filter(x=>!(x.kind==='routine-step'&&was.includes(x.event)))}
+    }else if(job.startsWith('q-')){const q=(db.quests||[]).find(x=>x.id===id);if(!q)continue;const got=x=>x.quest===id&&x.amount>0&&String(x.when).startsWith(p.date);
+      if(db.points.some(got)===want)continue;n++;
+      if(want)db.points.push({id:eid,person:q.person,when:p.date+'T12:00',amount:Number(q.award)||1,label:q.title,quest:id});else db.points=db.points.filter(x=>!got(x))}
+  }
+  return n}
+/* a step ticked or unticked by a grown-up in HQ: its point follows it, and the "all done" point counts today's steps only */
+function settle(db,id,date,when,M){const r=(db.routines||[]).find(x=>x.id===id);if(!r)return false;let changed=false;
+  const c=db.routineChecks.find(x=>x.step===id&&x.date===date),ev='h-'+id+'-'+date;
+  if(c&&!c.event){c.event=ev;changed=true;if(!r.food&&!db.points.some(x=>x.id===ev))db.points.push({id:ev,person:r.person,when,amount:1,label:'Routine step: '+r.title,kind:'routine-step',event:ev})}
+  const key=r.person+'|'+r.period+'|'+date,mine=db.routines.filter(x=>x.person===r.person&&x.period===r.period&&M.due(x,date)),all=mine.length>0&&mine.every(x=>db.routineChecks.some(k=>k.step===x.id&&k.date===date)),has=db.points.some(x=>x.kind==='routine'&&x.routine===key);
+  if(all&&!has){changed=true;db.points.push({id:'wr-'+key.replace(/[^a-zA-Z0-9-]/g,'-'),person:r.person,when,amount:1,label:r.period+' routine done',kind:'routine',routine:key})}
+  return changed}
+if(typeof module==='object'&&module.exports){module.exports={layTicks,settle};return}
+
+window.addEventListener('load',()=>{const L=window.HQ_LINK;
+  if(!L||typeof routinePanel!=='function'||typeof db==='undefined')return;
+  /* the day's checklist only shows today's steps; "Manage routines" still shows every step */
+  const panel=routinePanel;
+  routinePanel=function(manage){if(manage)return panel.apply(this,arguments);const all=db.routines;
+    try{db.routines=all.filter(x=>Model.due(x,today()));return panel.apply(this,arguments)}finally{db.routines=all}};
+  if(L.C.role==='kid'){
+    /* a kid's own page: show ticks and points from CamOS and the iPad straight away */
+    const pull=async()=>{if(document.visibilityState!=='visible')return;try{const r=await L.sb.rpc('hq_ticks',{hid:L.C.hid});if(!r.error&&layTicks(db,r.data))render()}catch(e){}};
+    pull();setInterval(pull,30000);render();return}
+  const toggle=toggleRoutine;
+  toggleRoutine=function(id){const c=db.routineChecks.find(x=>x.step===id&&x.date===today()),ev=c&&c.event;toggle.apply(this,arguments);let changed=false;
+    if(ev&&!db.routineChecks.some(x=>x.step===id&&x.date===today())){const n=db.points.length;db.points=db.points.filter(x=>!(x.kind==='routine-step'&&x.event===ev));changed=n!==db.points.length}
+    if(settle(db,id,today(),nowLocal(),Model))changed=true;if(changed){save();render()}};
+  const edit=editRoutine;
+  editRoutine=function(id){const r=edit.apply(this,arguments),x=db.routines.find(y=>y.id===id)||{},box=document.getElementById('formFields');if(!box)return r;
+    /* keep a picture that isn't in HQ's own short list */
+    const sym=box.querySelector('[name="symbol"]');if(sym&&x.symbol&&sym.value!==x.symbol)sym.add(new Option(x.symbol,x.symbol,true,true));
+    const d=document.createElement('div');d.className='field full';
+    d.innerHTML='<label for="rsOnly">Which days?</label><select id="rsOnly" name="only"><option value="">Every day</option><option value="school">School days only</option><option value="home">Weekends and holidays only</option></select>';
+    /* a new step gives a point unless the food box is ticked by hand */
+    const food=document.getElementById('hqRtFood');if(food&&!x.id){food.checked=false;food.dataset.touched='1'}
+    d.querySelector('select').value=x.only||'';box.insertBefore(d,box.querySelector('.hq-rt-picfield'));return r};
+  render();
+});
+})();

@@ -95,16 +95,20 @@ function ftSig(s){return ['first','then','last'].map(k=>{const x=s&&s[k];return 
 function applyEvents(d,evs){
   if(!Array.isArray(d.routineChecks))d.routineChecks=[];if(!Array.isArray(d.points))d.points=[];
   if(!d.hqFun||typeof d.hqFun!=='object'||Array.isArray(d.hqFun))d.hqFun={};
-  const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);let n=0;
+  let n=0;
   for(const e of evs){const p=e.payload||{},who=e.child;
     if(e.kind==='routine_step'){
       if(d.points.some(x=>x.event===e.id)||d.routineChecks.some(x=>x.event===e.id))continue;
       const date=String(p.date||e.created_at||'').slice(0,10),when=String(p.when||'').slice(0,16)||date+'T12:00';
       const step=(d.routines||[]).find(x=>x.id===p.step&&x.person===who);
-      if(step&&!d.routineChecks.some(x=>x.step===step.id&&x.date===date))d.routineChecks.push({id:rid(),step:step.id,date,event:e.id,from:'CamOS'});
-      if(!p.food&&!(step&&step.food)){d.points.push({id:rid(),person:who,when,amount:1,label:'Routine step: '+String((step&&step.title)||p.title||'step').slice(0,80),kind:'routine-step',event:e.id});n++}      if(step){const list=d.routines.filter(x=>x.person===who&&x.period===step.period),key=who+'|'+step.period+'|'+date;
+      /* the same step ticked twice, or on the iPad as well, is one tick and one point */
+      if(step&&d.routineChecks.some(x=>x.step===step.id&&x.date===date))continue;
+      /* ids come from the event, so two grown-ups' HQs make the same record, not two */
+      if(step)d.routineChecks.push({id:'k-'+e.id,step:step.id,date,event:e.id,from:'CamOS'});
+      if(!p.food&&!(step&&step.food)){d.points.push({id:'k-'+e.id,person:who,when,amount:1,label:'Routine step: '+String((step&&step.title)||p.title||'step').slice(0,80),kind:'routine-step',event:e.id});n++}
+      if(step){const list=d.routines.filter(x=>x.person===who&&x.period===step.period&&(typeof Model==='undefined'||Model.due(x,date))),key=who+'|'+step.period+'|'+date;
         if(list.length&&list.every(x=>d.routineChecks.some(c=>c.step===x.id&&c.date===date))&&!d.points.some(x=>x.kind==='routine'&&x.routine===key))
-          d.points.push({id:rid(),person:who,when,amount:1,label:step.period+' routine done',kind:'routine',routine:key})}
+          d.points.push({id:'wr-'+key.replace(/[^a-zA-Z0-9-]/g,'-'),person:who,when,amount:1,label:step.period+' routine done',kind:'routine',routine:key})}
     }else if(e.kind==='ft_step'){
       const ft=d.hqFun.ft&&d.hqFun.ft[who];if(!ft||ft.hidden)continue;
       if(p.sig&&p.sig!==ftSig(ft))continue;
@@ -228,7 +232,7 @@ async function openHQ(){
     if(C.role==='owner'){setupScreen(!!remote);return}
     starting=false;show('<h1>HQ isn\'t ready yet</h1><p class="muted">Annie is still setting it up. Try again soon.</p><button id="ra">Try again</button>');document.getElementById('ra').onclick=()=>openHQ();return;
   }
-  const inject='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script><script>window.HQ_SYNC='+JSON.stringify(Object.assign({url:SB_URL,key:SB_KEY},C,CAMOS?{storageKey:'camos-auth',camos:true}:{}))+';<\/script><script>'+SYNC_SRC+'<\/script>'+(C.role==='kid'?'':'<script src="family-sync.js"><\/script><script src="calendar-names.js"><\/script><script src="skip-appointments.js"><\/script><script src="../family/model.js"><\/script><script src="paydays.js"><\/script><script src="tidy.js"><\/script>');
+  const inject='<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"><\/script><script>window.HQ_SYNC='+JSON.stringify(Object.assign({url:SB_URL,key:SB_KEY},C,CAMOS?{storageKey:'camos-auth',camos:true}:{}))+';<\/script><script>'+SYNC_SRC+'<\/script>'+'<script src="../family/model.js"><\/script><script src="routine-steps.js"><\/script>'+(C.role==='kid'?'':'<script src="family-sync.js"><\/script><script src="calendar-names.js"><\/script><script src="skip-appointments.js"><\/script><script src="points.js"><\/script><script src="paydays.js"><\/script><script src="tidy.js"><\/script>');
   const i=html.search(/<head[^>]*>/i);
   if(i>=0){const j=html.indexOf('>',i)+1;html=html.slice(0,j)+inject+html.slice(j)}else html=inject+html;
   document.open();document.write(html);document.close();
