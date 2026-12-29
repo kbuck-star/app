@@ -102,12 +102,14 @@ function applyEvents(d,evs){
       const date=String(p.date||e.created_at||'').slice(0,10),when=String(p.when||'').slice(0,16)||date+'T12:00';
       const step=(d.routines||[]).find(x=>x.id===p.step&&x.person===who);
       /* the same step ticked twice, or on the iPad as well, is one tick and one point */
-      if(step&&d.routineChecks.some(x=>x.step===step.id&&x.date===date))continue;
+      const had=step&&d.routineChecks.find(x=>x.step===step.id&&x.date===date);if(had&&(!had.skip||p.skip))continue;
+      /* a skipped step gives no point; doing it after all turns the skip into a tick */
+      if(p.skip&&!step)continue;if(had)d.routineChecks=d.routineChecks.filter(x=>x!==had);
       /* ids come from the event, so two grown-ups' HQs make the same record, not two */
-      if(step)d.routineChecks.push({id:'k-'+e.id,step:step.id,date,event:e.id,from:'CamOS'});
-      if(!p.food&&!(step&&step.food)){d.points.push({id:'k-'+e.id,person:who,when,amount:1,label:'Routine step: '+String((step&&step.title)||p.title||'step').slice(0,80),kind:'routine-step',event:e.id});n++}
+      if(step)d.routineChecks.push({id:'k-'+e.id,step:step.id,date,event:e.id,from:'CamOS',...(p.skip?{skip:true}:{})});
+      if(!p.skip&&!p.food&&!(step&&step.food)){d.points.push({id:'k-'+e.id,person:who,when,amount:1,label:'Routine step: '+String((step&&step.title)||p.title||'step').slice(0,80),kind:'routine-step',event:e.id});n++}
       if(step){const list=d.routines.filter(x=>x.person===who&&x.period===step.period&&(typeof Model==='undefined'||Model.due(x,date))),key=who+'|'+step.period+'|'+date;
-        if(list.length&&list.every(x=>d.routineChecks.some(c=>c.step===x.id&&c.date===date))&&!d.points.some(x=>x.kind==='routine'&&x.routine===key))
+        if(list.length&&list.every(x=>d.routineChecks.some(c=>c.step===x.id&&c.date===date))&&list.some(x=>d.routineChecks.some(c=>c.step===x.id&&c.date===date&&!c.skip))&&!d.points.some(x=>x.kind==='routine'&&x.routine===key))
           d.points.push({id:'wr-'+key.replace(/[^a-zA-Z0-9-]/g,'-'),person:who,when,amount:1,label:step.period+' routine done',kind:'routine',routine:key})}
     }else if(e.kind==='ft_step'){
       const ft=d.hqFun.ft&&d.hqFun.ft[who];if(!ft||ft.hidden)continue;

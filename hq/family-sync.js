@@ -46,7 +46,7 @@ function familyView(H){
     if(countdowns.every(c=>c.title!==title))countdowns.push({date:d,title});if(!x.countdown)events.push({id:'occ-'+x.id+'-'+d,date:d,time:'',title,person:'',note:''})}}
   for(const x of list(db.profileCountdowns))if(x.date>=t&&kids.includes(x.person))countdowns.push({date:x.date,title:x.title});
   const jobs=[];
-  for(const r of list(db.routines))jobs.push({id:'r-'+r.id,person:r.person,title:r.title,part:r.period,when:r.period,award:r.food?0:1,only:r.only||'',sym:r.symbol&&r.symbol!=='✓'?r.symbol:'',done:list(db.routineChecks).filter(c=>c.step===r.id&&c.date===t).length?[t]:[]});
+  for(const r of list(db.routines))jobs.push({id:'r-'+r.id,person:r.person,title:r.title,part:r.period,when:r.period,award:r.food?0:1,only:r.only||'',sym:r.symbol&&r.symbol!=='✓'?r.symbol:'',done:list(db.routineChecks).some(c=>c.step===r.id&&c.date===t)?[t]:[],skip:list(db.routineChecks).some(c=>c.step===r.id&&c.date===t&&c.skip)?[t]:[]});
   for(const q of list(db.quests))if(q.frequency!=='repeat')jobs.push({id:'q-'+q.id,person:q.person,title:q.title,part:'',when:'day',award:Number(q.award)||1,done:list(db.points).some(p=>p.quest===q.id&&p.amount>0&&String(p.when).startsWith(t))?[t]:[]});
   for(const x of list(db.homeTasks)){const done=H.taskDone(x),doneToday=done&&String(x.updated||'').startsWith(t);if(done&&!doneToday||x.due&&x.due.slice(0,10)>t)continue;
     for(const n of H.taskOwners(x))if(people.some(p=>p.id===n))jobs.push({id:'t-'+x.id+'-'+n,person:n,title:x.title,part:'',when:'once',award:0,done:done?[t]:[]})}
@@ -74,10 +74,12 @@ function applyFamilyEvents(H,evs){
     if(e.kind==='chore_done'||e.kind==='chore_undo'){
       if(!okDate(p.date))continue;const want=e.kind==='chore_done',kind=String(p.job||'').slice(0,2),id=String(p.job||'').slice(2),when=at.slice(0,10)===p.date?at:p.date+'T12:00';
       if(kind==='r-'){const r=list(db.routines).find(x=>x.id===id);if(!r)continue;
-        const key=r.person+'|'+r.period+'|'+p.date,mine=list(db.routines).filter(x=>x.person===r.person&&x.period===r.period&&due(x,p.date)),has=s=>db.routineChecks.some(c=>c.step===s&&c.date===p.date);
-        if(want&&!has(id)){put('routineChecks',{id:eid,step:id,date:p.date,event:e.id,from:'iPad'});
-          if(!r.food){put('points',{id:eid,person:r.person,when,amount:1,label:'Routine step: '+r.title,kind:'routine-step',event:e.id});n++}
-          if(mine.length&&mine.every(x=>has(x.id))&&!db.points.some(x=>x.kind==='routine'&&x.routine===key))put('points',{id:'wr-'+key.replace(/[^a-zA-Z0-9-]/g,'-'),person:r.person,when,amount:1,label:r.period+' routine done',kind:'routine',routine:key})}
+        const key=r.person+'|'+r.period+'|'+p.date,mine=list(db.routines).filter(x=>x.person===r.person&&x.period===r.period&&due(x,p.date)),has=s=>db.routineChecks.some(c=>c.step===s&&c.date===p.date),skipped=s=>db.routineChecks.some(c=>c.step===s&&c.date===p.date&&c.skip);
+        /* a skipped step that gets done after all becomes an ordinary tick */
+        if(want&&!p.skip&&skipped(id))db.routineChecks=db.routineChecks.filter(c=>!(c.step===id&&c.date===p.date));
+        if(want&&!has(id)){put('routineChecks',{id:eid,step:id,date:p.date,event:e.id,from:'iPad',...(p.skip?{skip:true}:{})});
+          if(!r.food&&!p.skip){put('points',{id:eid,person:r.person,when,amount:1,label:'Routine step: '+r.title,kind:'routine-step',event:e.id});n++}
+          if(mine.length&&mine.every(x=>has(x.id))&&mine.some(x=>!skipped(x.id))&&!db.points.some(x=>x.kind==='routine'&&x.routine===key))put('points',{id:'wr-'+key.replace(/[^a-zA-Z0-9-]/g,'-'),person:r.person,when,amount:1,label:r.period+' routine done',kind:'routine',routine:key})}
         else if(!want&&has(id)){const c=db.routineChecks.filter(c=>c.step===id&&c.date===p.date).map(c=>c.event).filter(Boolean);
           db.routineChecks=db.routineChecks.filter(c=>!(c.step===id&&c.date===p.date));db.points=db.points.filter(x=>!(x.kind==='routine-step'&&c.includes(x.event))&&!(x.kind==='routine'&&x.routine===key))}
       }else if(kind==='q-'){const q=list(db.quests).find(x=>x.id===id);if(!q)continue;const got=x=>x.quest===id&&x.person===q.person&&x.amount>0&&String(x.when).startsWith(p.date);
