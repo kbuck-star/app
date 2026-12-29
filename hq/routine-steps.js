@@ -5,7 +5,7 @@
 function layTicks(db,evs){let n=0;
   for(const k of ['routineChecks','points'])if(!Array.isArray(db[k]))db[k]=[];
   for(const e of evs||[]){const p=e.payload||{},job=String(p.job||''),id=job.slice(2),want=e.kind==='chore_done',eid='k-'+e.id;if(!p.date)continue;
-    if(job.startsWith('r-')){const r=(db.routines||[]).find(x=>x.id===id);if(!r)continue;
+    if(job.startsWith('r-')){const r=(db.routines||[]).find(x=>x.id===id);if(!r||(p.skip&&r.skipBy==='hq'))continue;
       const mine=c=>c.step===id&&c.date===p.date,had=db.routineChecks.find(mine);if(!!had===want&&!(want&&had.skip&&!p.skip))continue;n++;if(want&&had)db.routineChecks=db.routineChecks.filter(c=>c!==had);
       if(want){db.routineChecks.push({id:eid,step:id,date:p.date,event:e.id,...(p.skip?{skip:true}:{})});if(!r.food&&!p.skip)db.points.push({id:eid,person:r.person,when:p.date+'T12:00',amount:1,label:'Routine step: '+r.title,kind:'routine-step',event:e.id})}
       else{const was=db.routineChecks.filter(mine).map(c=>c.event).filter(Boolean);db.routineChecks=db.routineChecks.filter(c=>!mine(c));db.points=db.points.filter(x=>!(x.kind==='routine-step'&&was.includes(x.event)))}
@@ -51,10 +51,10 @@ window.addEventListener('load',()=>{const L=window.HQ_LINK;
     /* keep a picture that isn't in HQ's own short list */
     const sym=box.querySelector('[name="symbol"]');if(sym&&x.symbol&&sym.value!==x.symbol)sym.add(new Option(x.symbol,x.symbol,true,true));
     const d=document.createElement('div');d.className='field full';
-    d.innerHTML='<label for="rsOnly">Which days?</label><select id="rsOnly" name="only"><option value="">Every day</option><option value="school">School days only</option><option value="home">Weekends and holidays only</option></select>';
+    d.innerHTML='<label for="rsOnly">Which days?</label><select id="rsOnly" name="only"><option value="">Every day</option><option value="school">School days only</option><option value="home">Weekends and holidays only</option></select><label for="rsSkip" style="margin-top:12px">Who can skip this step?</label><select id="rsSkip" name="skipBy"><option value="">Anyone</option><option value="hq">Only a grown-up, here in HQ</option></select>';
     /* a new step gives a point unless the food box is ticked by hand */
     const food=document.getElementById('hqRtFood');if(food&&!x.id){food.checked=false;food.dataset.touched='1'}
-    d.querySelector('select').value=x.only||'';box.insertBefore(d,box.querySelector('.hq-rt-picfield'));return r};
+    d.querySelector('#rsOnly').value=x.only||'';d.querySelector('#rsSkip').value=x.skipBy||'';box.insertBefore(d,box.querySelector('.hq-rt-picfield'));return r};
   render();
 });
 })();

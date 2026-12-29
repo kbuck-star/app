@@ -104,7 +104,7 @@ function applyEvents(d,evs){
       /* the same step ticked twice, or on the iPad as well, is one tick and one point */
       const had=step&&d.routineChecks.find(x=>x.step===step.id&&x.date===date);if(had&&(!had.skip||p.skip))continue;
       /* a skipped step gives no point; doing it after all turns the skip into a tick */
-      if(p.skip&&!step)continue;if(had)d.routineChecks=d.routineChecks.filter(x=>x!==had);
+      if(p.skip&&(!step||step.skipBy==='hq'))continue;if(had)d.routineChecks=d.routineChecks.filter(x=>x!==had);
       /* ids come from the event, so two grown-ups' HQs make the same record, not two */
       if(step)d.routineChecks.push({id:'k-'+e.id,step:step.id,date,event:e.id,from:'CamOS',...(p.skip?{skip:true}:{})});
       if(!p.skip&&!p.food&&!(step&&step.food)){d.points.push({id:'k-'+e.id,person:who,when,amount:1,label:'Routine step: '+String((step&&step.title)||p.title||'step').slice(0,80),kind:'routine-step',event:e.id});n++}
