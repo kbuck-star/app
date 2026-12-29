@@ -4,7 +4,7 @@
    { people:[{id,name,kind:'kid'|'grown'}],
      events:[{id,date:'2027-02-02',time:'09:30'|'',title,person:id|'',note}],
      moves:{personId:[{date,time,to,home:true|false}]},          next house changes, in date order
-     jobs:[{id,person,title,part:'Morning'|'Evening'|'',when:'Morning'|'Evening'|'day'|'once',award:1,days:[0-6]|null,done:['2027-02-02']}],
+     jobs:[{id,person,title,part:'Morning'|'Evening'|'',when:'Morning'|'Evening'|'day'|'once',award:1,days:[0-6]|null,only:'school'|'home'|'',sym:'🍞',done:['2027-02-02']}],
      says:{personId:['…']}, voices:{personId:[rate,pitch]},
      points:{personId:27}, goals:{personId:{at:50,label}},
      meals:{'2027-02-02':'Tacos'}, ideas:[{title,needs:[]}],
@@ -24,6 +24,16 @@ const clock=t=>{if(!t)return 'All day';const[h,m]=t.split(':').map(Number);retur
 const list=x=>Array.isArray(x)?x:[];
 
 function blank(v){v=v&&typeof v==='object'?v:{};return Object.assign({},v,{people:list(v.people),events:list(v.events),moves:v.moves||{},jobs:list(v.jobs),points:v.points||{},goals:v.goals||{},meals:v.meals||{},ideas:list(v.ideas),shopping:list(v.shopping),countdowns:list(v.countdowns)})}
+
+/* Queensland state school terms (first and last day) and the weekdays school is shut inside them. Add a year when it is published. */
+const TERMS=[['2026-01-27','2026-04-02'],['2026-04-20','2026-06-26'],['2026-07-13','2026-09-18'],['2026-10-06','2026-12-11'],
+ ['2027-01-27','2027-03-25'],['2027-04-12','2027-06-25'],['2027-07-12','2027-09-17'],['2027-10-05','2027-12-10'],
+ ['2028-01-24','2028-03-31'],['2028-04-18','2028-06-23'],['2028-07-10','2028-09-15'],['2028-10-03','2028-12-08'],
+ ['2029-01-22','2029-03-29'],['2029-04-16','2029-06-22'],['2029-07-09','2029-09-14'],['2029-10-02','2029-12-07']];
+const SHUT=['2026-05-04','2026-09-04','2027-04-26','2027-05-03','2027-09-03','2028-01-26','2028-04-25','2028-05-01','2028-09-01','2029-01-26','2029-04-25','2029-05-07','2029-08-31'];
+const schoolDay=k=>{const w=day(k).getDay();return w>0&&w<6&&!SHUT.includes(k)&&TERMS.some(([a,b])=>k>=a&&k<=b)};
+/* a step can be for school days only ('school'), for every other day ('home'), or for any day */
+const due=(x,k)=>!x.only||(x.only==='school')===schoolDay(k);
 
 function applyEvents(view,evs){
   const v=JSON.parse(JSON.stringify(blank(view)));
@@ -53,7 +63,7 @@ function applyEvents(view,evs){
 }
 const eventsOn=(v,k)=>v.events.filter(e=>e.date===k).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
 /* morning and evening steps show in their half of the day (2 pm is the change-over) */
-const jobsOn=(v,k,p,now)=>v.jobs.filter(j=>(!p||j.person===p)&&(!j.days||j.days.includes(day(k).getDay()))&&(now==null||!j.part||(j.part==='Morning')===(now<840))&&!(now!=null&&j.when!=='once'&&away(v,j.person,k,now)));
+const jobsOn=(v,k,p,now)=>v.jobs.filter(j=>(!p||j.person===p)&&due(j,k)&&(!j.days||j.days.includes(day(k).getDay()))&&(now==null||!j.part||(j.part==='Morning')===(now<840))&&!(now!=null&&j.when!=='once'&&away(v,j.person,k,now)));
 /* at the other house right now */
 function away(v,p,k,now){const m=list(v.moves[p]).filter(m=>m.date<k||(m.date===k&&mins(m.time||'00:00')<=now)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).pop();return !!m&&m.home===false}
 /* is a child at our house on this day? null if not, or if it isn't known. from/to are set when they come or go that day. */
@@ -83,6 +93,6 @@ const nextUp=(v,k,now)=>eventsOn(v,k).find(e=>e.time&&mins(e.time)>=now)||null;
 const sleeps=n=>n<=0?'Today':n+(n===1?' sleep':' sleeps');
 const until=m=>m<1?'Now':m<60?'In '+m+' min':'In '+Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':'');
 
-const M={key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,freeNight,freeNow,nextFree,hereOn,paydays,isMove,board,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
+const M={schoolDay,due,key,day,add,between,monday,mins,clock,blank,applyEvents,eventsOn,jobsOn,away,freeNight,freeNow,nextFree,hereOn,paydays,isMove,board,todoId,isDone,nextMove,houseOn,nextUp,sleeps,until};
 if(typeof module==='object'&&module.exports)module.exports=M;else root.Model=M;
 })(typeof self!=='undefined'?self:this);
